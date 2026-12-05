@@ -1,0 +1,22 @@
+# Blueprint do Render: sobe a API (backend/) como Web Service gratuito.
+# As duas variaveis do Supabase sao publicas (chave publicavel + RLS so leitura).
+services:
+  - type: web
+    name: sentinelas-da-serra-api
+    runtime: node
+    plan: free
+    region: virginia
+    rootDir: backend
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: SUPABASE_URL
+        value: https://tpgyuhjtakzgbukvrdmj.supabase.co
+      - key: SUPABASE_KEY
+        value: sb_publishable_nLnr-ZBCAl6z009kuyzzEA_AgGrj5aD
+      - key: CORS_ORIGINS
+        value: https://evertonsantosbr.github.io

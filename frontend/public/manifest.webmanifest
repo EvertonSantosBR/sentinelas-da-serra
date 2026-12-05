@@ -2,13 +2,13 @@
   "name": "Sentinelas da Serra",
   "short_name": "Sentinelas",
   "description": "Risco de incêndio, temperatura e umidade das estações na serra.",
-  "start_url": "./painel.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#121614",
   "theme_color": "#121614",
   "lang": "pt-BR",
   "icons": [
-    { "src": "assets/icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    { "src": "icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ]
 }
