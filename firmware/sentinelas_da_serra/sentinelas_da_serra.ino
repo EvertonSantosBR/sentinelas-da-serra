@@ -13,9 +13,10 @@
     Resistor de pull-up de 4,7 kOhm entre DATA e VCC
     (modulos de 3 pinos ja possuem o resistor embutido)
 
-  DESTINO DOS DADOS:
-    Supabase, pela funcao public.registrar_leitura (HTTPS, certificado verificado).
-    A funcao exige a DEVICE_KEY; sem ela ninguem consegue gravar leituras.
+  DESTINO DOS DADOS (HTTPS, certificado verificado):
+    1) API propria: POST https://API_HOST/api/telemetry (backend Express no Render)
+    2) Reserva, se a API nao responder: funcao public.registrar_leitura no Supabase
+    Os dois caminhos exigem a DEVICE_KEY, conferida dentro do banco.
     URL, chave publica e DEVICE_KEY ficam em secrets.h (fora do GitHub).
 
   SINAIS ESPECIAIS (convertidos em eventos pelo banco):
@@ -42,7 +43,12 @@
 #include <time.h>
 
 #include "secrets.h"   // SUPABASE_HOST, SUPABASE_PUBLISHABLE, DEVICE_KEY
-#include "root_ca.h"   // ROOT_CA_SUPABASE
+#include "root_ca.h"   // ROOT_CA_SUPABASE (serve tambem para a API no Render)
+
+// API propria (backend Express no Render). Pode ser trocada no secrets.h.
+#ifndef API_HOST
+#define API_HOST "sentinelas-da-serra-api.onrender.com"
+#endif
 
 // ===================== PORTAL DE CONFIGURACAO =====================
 const char* AP_CONFIG_SSID     = "ESP32-Setup";   // mesmo nome do roteiro
@@ -196,61 +202,79 @@ String escaparJson(const String &texto) {
   return saida;
 }
 
-// Envia uma leitura (ou sinal) para public.registrar_leitura no Supabase.
-bool enviarSupabase(float temp, float umid, int casasDecimais, const String &ssidParaEnviar = "") {
+// POST JSON por HTTPS com certificado verificado. Devolve o codigo HTTP
+// (ou negativo em erro de conexao/tempo).
+int postarJson(const String &url, const String &payload, uint16_t timeoutMs, bool comApikey) {
+  WiFiClientSecure cliente;
+  cliente.setCACert(ROOT_CA_SUPABASE);
+  cliente.setTimeout(timeoutMs / 1000);
+
+  HTTPClient http;
+  if (!http.begin(cliente, url)) {
+    Serial.println("Falha ao iniciar HTTPS.");
+    return -1;
+  }
+  http.setConnectTimeout(timeoutMs);
+  http.setTimeout(timeoutMs);
+  http.addHeader("Content-Type", "application/json");
+  if (comApikey) http.addHeader("apikey", SUPABASE_PUBLISHABLE);
+
+  int codigo = http.POST(payload);
+  if (codigo > 0) {
+    Serial.printf("  HTTP %d %s\n", codigo, http.getString().c_str());
+  } else {
+    Serial.printf("  Erro HTTPS: %s\n", http.errorToString(codigo).c_str());
+  }
+  http.end();
+  return codigo;
+}
+
+// Envia uma leitura (ou sinal). Caminho principal: API propria
+// (POST /api/telemetry, backend Express). Se a API nao responder
+// (fora do ar, acordando, erro 5xx), grava direto na funcao
+// registrar_leitura do Supabase para nao perder a leitura.
+// Recusa da API (4xx: chave ou faixa invalida) nao tenta de novo.
+bool enviarDados(float temp, float umid, int casasDecimais, const String &ssidParaEnviar = "") {
   if (WiFi.status() != WL_CONNECTED) {
     Serial.println("Sem Wi-Fi. Envio cancelado.");
     return false;
   }
 
-  WiFiClientSecure cliente;
-  cliente.setCACert(ROOT_CA_SUPABASE);
-  cliente.setTimeout(10);
-
-  HTTPClient http;
-  String url = String("https://") + SUPABASE_HOST + "/rest/v1/rpc/registrar_leitura";
-  if (!http.begin(cliente, url)) {
-    Serial.println("Falha ao iniciar HTTPS.");
-    return false;
-  }
-  http.setTimeout(10000);
-  http.addHeader("Content-Type", "application/json");
-  http.addHeader("apikey", SUPABASE_PUBLISHABLE);
-
   String mac = WiFi.macAddress();
-  String payload = "{\"p_device_id\":\"" + mac + "\"";
-  payload += ",\"p_chave\":\"" DEVICE_KEY "\"";
-  payload += ",\"p_temperatura\":" + String(temp, casasDecimais);
-  payload += ",\"p_umidade\":" + String(umid, casasDecimais);
-  payload += ",\"p_rssi\":" + String(WiFi.RSSI());
-  if (ssidParaEnviar.length() > 0) {
-    payload += ",\"p_ssid\":\"" + escaparJson(ssidParaEnviar) + "\"";
-  }
-  payload += "}";
+  String t = String(temp, casasDecimais);
+  String u = String(umid, casasDecimais);
+  String rssi = String(WiFi.RSSI());
+  String ssidJson = ssidParaEnviar.length() ? "\"" + escaparJson(ssidParaEnviar) + "\"" : "";
 
-  Serial.printf("Enviando: Temp=%.*f | Umid=%.*f | MAC=%s\n",
-                casasDecimais, temp, casasDecimais, umid, mac.c_str());
+  Serial.printf("Enviando: Temp=%s | Umid=%s | MAC=%s\n", t.c_str(), u.c_str(), mac.c_str());
 
-  int codigo = http.POST(payload);
-  bool sucesso = false;
-  if (codigo > 0) {
-    String resposta = http.getString();
-    Serial.printf("Supabase -> HTTP %d %s\n", codigo, resposta.c_str());
-    sucesso = (codigo >= 200 && codigo < 300);
-  } else {
-    Serial.printf("Erro HTTPS: %s\n", http.errorToString(codigo).c_str());
-  }
-  http.end();
-  return sucesso;
+  String api = "{\"device_id\":\"" + mac + "\",\"chave\":\"" DEVICE_KEY "\"";
+  api += ",\"temperatura\":" + t + ",\"umidade\":" + u + ",\"rssi\":" + rssi;
+  if (ssidJson.length()) api += ",\"ssid\":" + ssidJson;
+  api += "}";
+
+  Serial.println("-> API " API_HOST);
+  int codigo = postarJson(String("https://") + API_HOST + "/api/telemetry", api, 8000, false);
+  if (codigo >= 200 && codigo < 300) return true;
+  if (codigo >= 400 && codigo < 500) return false;
+
+  String rpc = "{\"p_device_id\":\"" + mac + "\",\"p_chave\":\"" DEVICE_KEY "\"";
+  rpc += ",\"p_temperatura\":" + t + ",\"p_umidade\":" + u + ",\"p_rssi\":" + rssi;
+  if (ssidJson.length()) rpc += ",\"p_ssid\":" + ssidJson;
+  rpc += "}";
+
+  Serial.println("-> reserva: Supabase " SUPABASE_HOST);
+  codigo = postarJson(String("https://") + SUPABASE_HOST + "/rest/v1/rpc/registrar_leitura", rpc, 10000, true);
+  return codigo >= 200 && codigo < 300;
 }
 
 void enviarLeitura(float temp, float umid) {
-  enviarSupabase(temp, umid, 1);
+  enviarDados(temp, umid, 1);
 }
 
 void enviarSinalPrimeiraAtivacaoNesteAP() {
   Serial.printf("Primeira ativacao na rede \"%s\": enviando 555.555...\n", ssidAtual.c_str());
-  if (enviarSupabase(555.555, 555.555, 3, ssidAtual)) {
+  if (enviarDados(555.555, 555.555, 3, ssidAtual)) {
     confirmarPrimeiraAtivacaoNesteAP();
   } else {
     Serial.println("Falhou. Nova tentativa no proximo ciclo.");
