@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sentinelas da Serra · vigília contra incêndios</title>
+  <meta name="description" content="Rede de estações ESP32 que medem temperatura e umidade e mostram, em tempo real, o risco de incêndio na serra.">
+  <meta name="theme-color" content="#121614" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#efe9dc" media="(prefers-color-scheme: light)">
+  <link rel="icon" href="assets/icone.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <header class="barra">
+    <div class="embrulho">
+      <a class="marca" href="./" aria-label="Sentinelas da Serra">
+        <span id="simbolo"></span>
+        <span class="marca-nome">Sentinelas<br>da Serra<small>VIGÍLIA CONTRA INCÊNDIOS</small></span>
+      </a>
+      <a class="pilula" href="painel.html" style="text-decoration:none"><span class="led" style="background:var(--brasa)"></span>Abrir painel</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="capa">
+      <div class="embrulho">
+        <span class="rotulo sobretitulo">Estações de vigília · ESP32 + DHT22</span>
+        <h1 class="titulo-placa">Olhos na serra,<em>antes da fumaça.</em></h1>
+        <p class="lead">Pequenas estações espalhadas pela mata medem o ar a cada cinco minutos. Quando o calor sobe e a umidade despenca, o painel acende o alerta — antes de a primeira faísca encontrar o capim seco.</p>
+        <div class="acoes">
+          <a class="botao principal" href="painel.html">Ver risco agora →</a>
+          <a class="botao" href="painel.html?demo">Ver demonstração</a>
+        </div>
+      </div>
+      <svg class="cordilheira" viewBox="0 0 1200 220" preserveAspectRatio="none" aria-hidden="true">
+        <path class="feixe" d="M842 44 L1200 0 L1200 70 Z"/>
+        <path class="m1" d="M0 160 L120 96 L210 140 L330 62 L430 128 L540 80 L640 140 L760 70 L842 104 L930 58 L1040 120 L1130 86 L1200 110 L1200 220 L0 220 Z"/>
+        <path class="m2" d="M0 190 L150 140 L260 176 L380 120 L520 178 L660 128 L780 170 L900 132 L1020 176 L1200 140 L1200 220 L0 220 Z"/>
+        <g class="torre" transform="translate(826 30)">
+          <path d="M16 0 L6 10 H26 Z M8 10 V18 H24 V10"/>
+          <path d="M10 18 L4 74 M22 18 L28 74 M7 40 H25 M6 58 H26 M7 40 L26 58 M25 40 L6 58"/>
+        </g>
+      </svg>
+    </section>
+
+    <div class="embrulho agora-capa">
+      <a class="cartao" href="painel.html" style="text-decoration:none" id="agora">
+        <div class="selo" id="selo">·</div>
+        <div>
+          <span class="rotulo">Risco de incêndio agora</span>
+          <h2 class="titulo-placa" id="agoraNivel">Carregando…</h2>
+          <span class="indice" style="text-align:left;display:block;margin-top:4px" id="agoraDetalhe"></span>
+        </div>
+      </a>
+    </div>
+
+    <section class="secao embrulho">
+      <span class="rotulo">Como funciona</span>
+      <h2 class="titulo-placa">Do mato ao celular</h2>
+      <div class="passos">
+        <div class="cartao"><h3>A estação mede</h3><p>Um ESP32 com sensor DHT22 lê temperatura e umidade a cada 5 minutos e avisa se o sensor falhar ou a placa travar.</p></div>
+        <div class="cartao"><h3>O banco guarda</h3><p>As leituras seguem por HTTPS para o Supabase. Só estações com a chave certa conseguem gravar.</p></div>
+        <div class="cartao"><h3>O painel alerta</h3><p>O Índice de Angström transforma o ar em risco — de Baixo a Crítico — e o painel atualiza sozinho, no celular ou no computador.</p></div>
+      </div>
+    </section>
+
+    <section class="secao embrulho duas">
+      <div>
+        <span class="rotulo">A escala</span>
+        <h2 class="titulo-placa">Cinco níveis de alerta</h2>
+        <p style="color:var(--cinza);max-width:44ch">Inspirada nas placas de perigo de incêndio das torres de vigia. Cada nível tem cor, símbolo e nome — dá para ler mesmo sob sol forte ou sem distinguir cores.</p>
+      </div>
+      <div class="cartao"><div class="escala" id="escala"></div></div>
+    </section>
+  </main>
+
+  <footer class="rodape" style="margin-top:54px">
+    <div class="embrulho">
+      <span>Sentinelas da Serra</span>
+      <span>Indicador de condição do ar · não substitui alertas da Defesa Civil e do INPE</span>
+    </div>
+  </footer>
+
+  <script type="module">
+    import { desenharTopografia, SIMBOLO } from './assets/topo.js';
+    import { NIVEIS, nivel, indiceAngstrom } from './assets/risco.js';
+    import { listarDispositivos } from './assets/dados.js';
+
+    const $ = s => document.querySelector(s);
+    const cor = id => getComputedStyle(document.documentElement).getPropertyValue(`--r-${id}`).trim();
+    desenharTopografia();
+    $('#simbolo').innerHTML = SIMBOLO;
+
+    const faixas = ['≥ 4,0', '3,0 – 4,0', '2,5 – 3,0', '2,0 – 2,5', '< 2,0'];
+    $('#escala').innerHTML = NIVEIS.map((n, i) =>
+      `<div><span class="sw" style="--c:${cor(n.id)}">${n.icone}</span><span>${n.rotulo}<br><small>${n.conselho}</small></span><small>${faixas[i]}</small></div>`).join('');
+
+    try {
+      const ds = (await listarDispositivos()).filter(d => d.temperatura != null);
+      if (!ds.length) throw new Error('sem dados');
+      // a estacao em pior situacao manda no selo
+      const pior = ds.reduce((a, b) => indiceAngstrom(b.temperatura, b.umidade) < indiceAngstrom(a.temperatura, a.umidade) ? b : a);
+      const n = nivel(pior.temperatura, pior.umidade);
+      $('#agora').style.setProperty('--cor-nivel', cor(n.id));
+      $('#selo').textContent = n.icone;
+      $('#agoraNivel').textContent = n.rotulo;
+      $('#agoraDetalhe').textContent = `${pior.nome} · ${Number(pior.temperatura).toLocaleString('pt-BR')} °C · ${Math.round(pior.umidade)} % de umidade`;
+    } catch {
+      $('#agoraNivel').textContent = 'Aguardando estações';
+      $('#agoraDetalhe').textContent = 'Nenhuma leitura recebida ainda';
+    }
+  </script>
+</body>
+</html>

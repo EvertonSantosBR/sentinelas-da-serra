@@ -1,0 +1,9 @@
+# chaves do firmware - nunca publicar
+firmware/**/secrets.h
+
+# ferramentas locais
+.claude/
+build/
+*.bin
+.DS_Store
+Thumbs.db

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Painel · Sentinelas da Serra</title>
+  <meta name="description" content="Risco de incêndio, temperatura e umidade em tempo real nas estações Sentinelas da Serra.">
+  <meta name="theme-color" content="#121614" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#efe9dc" media="(prefers-color-scheme: light)">
+  <link rel="icon" href="assets/icone.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <header class="barra">
+    <div class="embrulho">
+      <a class="marca" href="./" aria-label="Sentinelas da Serra, início">
+        <span id="simbolo"></span>
+        <span class="marca-nome">Sentinelas<br>da Serra<small>PAINEL DE VIGÍLIA</small></span>
+      </a>
+      <span class="pilula" id="status" role="status"><span class="led"></span><span>conectando…</span></span>
+    </div>
+  </header>
+
+  <main class="embrulho painel" id="painel">
+    <div class="largo" id="avisoDemo" hidden>
+      <div class="aviso-demo"><b>Modo demonstração.</b> Os números abaixo são simulados para mostrar o painel. <a href="painel.html">Ver dados reais</a></div>
+    </div>
+
+    <nav class="largo chips" id="chips" aria-label="Estações"></nav>
+
+    <div class="coluna">
+      <section class="cartao placa-risco" aria-labelledby="tRisco">
+        <div class="placa-cabeca">
+          <span class="rotulo" id="tRisco">Risco de incêndio agora</span>
+          <span class="rotulo" id="local"></span>
+        </div>
+        <svg class="mostrador" id="mostrador" viewBox="-40 0 400 186" role="img" aria-label="Mostrador de risco"></svg>
+        <div class="veredito" id="veredito">
+          <div class="nivel"><span class="icone">·</span><span>—</span></div>
+          <span class="faixa"></span>
+          <p>Aguardando a primeira leitura da estação.</p>
+        </div>
+        <div class="indice" id="indice"></div>
+      </section>
+
+      <section class="cartao" aria-labelledby="tRegra">
+        <span class="rotulo" id="tRegra">Regra 30-30-30</span>
+        <div class="regra" id="regra"></div>
+        <p class="indice" style="text-align:left;margin-top:10px">Quando a temperatura passa de 30 °C, a umidade cai abaixo de 30 % e o vento passa de 30 km/h, o fogo foge do controle. A estação ainda não mede vento.</p>
+      </section>
+    </div>
+
+    <div class="coluna">
+      <section class="medidas" id="medidas" aria-label="Medidas atuais"></section>
+
+      <section class="cartao" aria-labelledby="tEventos">
+        <span class="rotulo" id="tEventos">Diário da estação</span>
+        <ul class="eventos" id="eventos"><li><span class="ic">·</span><span class="desc">Sem ocorrências.</span><span></span></li></ul>
+      </section>
+    </div>
+
+    <section class="largo cartao" aria-labelledby="tHist">
+      <div class="controles">
+        <span class="rotulo" id="tHist">Histórico</span>
+        <div class="segmentado" id="periodo" role="group" aria-label="Período">
+          <button type="button" data-h="6">6 h</button>
+          <button type="button" data-h="24" aria-pressed="true">24 h</button>
+          <button type="button" data-h="168">7 dias</button>
+        </div>
+      </div>
+      <h3 class="rotulo" style="margin:18px 0 6px;color:var(--papel)">Índice de risco <span style="color:var(--cinza)">(menor = mais perigoso)</span></h3>
+      <div id="gRisco"></div>
+      <h3 class="rotulo" style="margin:18px 0 6px;color:var(--papel)">Temperatura · °C</h3>
+      <div id="gTemp"></div>
+      <h3 class="rotulo" style="margin:18px 0 6px;color:var(--papel)">Umidade relativa · %</h3>
+      <div id="gUmid"></div>
+      <div style="margin-top:12px"><button class="link-botao" id="verTabela" aria-expanded="false">Ver tabela de leituras</button></div>
+      <div class="tabela-rolagem" id="tabela" hidden></div>
+    </section>
+
+    <section class="largo cartao" aria-labelledby="tEscala">
+      <span class="rotulo" id="tEscala">Como o risco é calculado</span>
+      <div class="duas">
+        <div class="escala" id="escala"></div>
+        <p style="color:var(--cinza);font-size:14.5px;margin:12px 0 0">
+          Usamos o <b style="color:var(--papel)">Índice de Angström</b>, que combina umidade relativa (U) e temperatura (T):
+          <code style="font-family:var(--fonte-dado);color:var(--papel)">I = U/20 + (27 − T)/10</code>.
+          Quanto mais quente e seco o ar, menor o índice e maior a chance de um foco virar incêndio.
+          É um indicador de condição do ar: não substitui os alertas oficiais da Defesa Civil e do INPE.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <div class="embrulho">
+      <span>Sentinelas da Serra · estações ESP32 + DHT22</span>
+      <span>Leitura a cada 5 min · <a href="./">sobre o projeto</a></span>
+    </div>
+  </footer>
+
+  <script type="module" src="assets/painel.js"></script>
+</body>
+</html>
