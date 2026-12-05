@@ -29,6 +29,16 @@ const model = {
       { registradoEm: '2026-12-05T18:35:28Z', temperatura: 30.4, umidade: 72, rssi: -69 },
     ];
   },
+  async horasArquivadas(id, desde) {
+    chamadas.push(['horasArquivadas', id, desde.toISOString()]);
+    return [];
+  },
+  async diasFechados(id, limite) {
+    chamadas.push(['diasFechados', id, limite]);
+    return [{ dia: '2026-12-04', leituras: 280, horasComDados: 24, temperatura: { min: 14, max: 31 }, umidade: { min: 38 },
+      indice: { min: 1.5, minEm: '2026-12-04T17:07:00Z' }, nivelPredominante: 'baixo', nivelPior: 'critico',
+      horasPorNivel: { baixo: 13, critico: 5 }, arquivos: { pdf: 'https://x/a.pdf', xlsx: 'https://x/a.xlsx' } }];
+  },
   async eventosRecentes() { return [{ registradoEm: '2026-12-05T17:30:00Z', tipo: 'ativacao', ssid: 'rede' }]; },
   async registrarLeitura(e) {
     chamadas.push(['registrarLeitura', e]);
@@ -76,6 +86,18 @@ test('GET /api/devices/:id/summary calcula extremos, tendencia e status', async 
   assert.equal(j.ultimas24h.umidade.min, 72);
   assert.equal(j.ultimas24h.risco.piorNivel, 'moderado');
   assert.equal(j.eventos[0].tipo, 'ativacao');
+  assert.ok(chamadas.some(c => c[0] === 'horasArquivadas' && c[2] === '2026-12-04T18:40:00.000Z'));
+});
+
+test('GET /api/devices/:id/days lista dias fechados e valida limite', async () => {
+  const r = await fetch(`${base}/devices/${MAC}/days?limite=7`);
+  assert.equal(r.status, 200);
+  const j = await r.json();
+  assert.equal(j.dias[0].nivelPredominante, 'baixo');
+  assert.equal(j.dias[0].arquivos.pdf, 'https://x/a.pdf');
+  assert.deepEqual(chamadas.at(-1), ['diasFechados', MAC, 7]);
+  assert.equal((await fetch(`${base}/devices/${MAC}/days?limite=0`)).status, 400);
+  assert.equal((await fetch(`${base}/devices/00:00:00:00:00:00/days`)).status, 404);
 });
 
 test('POST /api/telemetry aceita leitura valida e sinais especiais', async () => {

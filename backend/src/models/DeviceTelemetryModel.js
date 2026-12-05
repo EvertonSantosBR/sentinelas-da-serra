@@ -77,6 +77,56 @@ export class DeviceTelemetryModel {
     }));
   }
 
+  /**
+   * Horas ja fechadas (tabela leituras_horarias) que comecam em `desde` ou
+   * depois. Cobrem o trecho das ultimas 24 h cujas leituras de 5 min ja
+   * foram apagadas pelo fechamento diario.
+   */
+  async horasArquivadas(deviceId, desde) {
+    // dia local (UTC-3) de `desde`; o filtro fino por hora e feito abaixo
+    const diaLocal = new Date(desde.getTime() - 3 * 3600e3).toISOString().slice(0, 10);
+    const { data, error } = await this.db
+      .from('leituras_horarias')
+      .select('dia, hora, leituras, temp_min, temp_max, umid_min, umid_max, indice_min')
+      .eq('device_id', deviceId)
+      .gte('dia', diaLocal)
+      .order('dia')
+      .order('hora');
+    if (error) throw falhaBanco('buscar horas arquivadas', error);
+    return data
+      .map(h => ({
+        inicio: new Date(`${h.dia}T${String(h.hora).padStart(2, '0')}:00:00-03:00`).toISOString(),
+        leituras: Number(h.leituras),
+        temperatura: { min: num(h.temp_min), max: num(h.temp_max) },
+        umidade: { min: num(h.umid_min), max: num(h.umid_max) },
+        indice: { min: num(h.indice_min) },
+      }))
+      .filter(h => Date.parse(h.inicio) >= desde.getTime());
+  }
+
+  /** Dias fechados (tabela resumo_diario), mais recentes primeiro. */
+  async diasFechados(deviceId, limite = 30) {
+    const { data, error } = await this.db
+      .from('resumo_diario')
+      .select('dia, leituras, horas_com_dados, temp_min, temp_max, umid_min, indice_min, indice_min_em, nivel_predominante, nivel_pior, horas_por_nivel, arquivo_pdf, arquivo_xlsx, arquivado_em')
+      .eq('device_id', deviceId)
+      .order('dia', { ascending: false })
+      .limit(limite);
+    if (error) throw falhaBanco('buscar dias fechados', error);
+    return data.map(d => ({
+      dia: d.dia,
+      leituras: Number(d.leituras),
+      horasComDados: Number(d.horas_com_dados),
+      temperatura: { min: num(d.temp_min), max: num(d.temp_max) },
+      umidade: { min: num(d.umid_min) },
+      indice: { min: num(d.indice_min), minEm: d.indice_min_em },
+      nivelPredominante: d.nivel_predominante,
+      nivelPior: d.nivel_pior,
+      horasPorNivel: d.horas_por_nivel || {},
+      arquivos: d.arquivado_em ? { pdf: d.arquivo_pdf, xlsx: d.arquivo_xlsx } : null,
+    }));
+  }
+
   /** Eventos do aparelho (ativacao, falhas, watchdog), mais recentes primeiro. */
   async eventosRecentes(deviceId, limite = 6) {
     const { data, error } = await this.db

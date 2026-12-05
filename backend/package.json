@@ -5,7 +5,9 @@
   "description": "API das Sentinelas da Serra: recebe telemetria do ESP32 e entrega o mapa de calor horario.",
   "type": "module",
   "main": "src/server.js",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch --env-file-if-exists=.env src/server.js",
@@ -14,6 +16,8 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.49.0",
     "cors": "^2.8.5",
-    "express": "^5.1.0"
+    "exceljs": "^4.4.0",
+    "express": "^5.1.0",
+    "pdfkit": "^0.21.0"
   }
 }

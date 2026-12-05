@@ -18,6 +18,13 @@ function qualidadeSinal(rssi) {
   return 'muito fraco';
 }
 
+// extremo vindo de hora ja fechada (leituras de 5 min apagadas) so tem a hora
+function quando(iso, porHora) {
+  if (!porHora) return `às ${horaMinuto(iso)}`;
+  const h = Number(horaMinuto(iso).slice(0, 2));
+  return `entre ${String(h).padStart(2, '0')}h e ${String((h + 1) % 24).padStart(2, '0')}h`;
+}
+
 function tendenciaTexto(v, unidade) {
   if (v == null) return null;
   if (Math.abs(v) < 0.1) return 'estável na última hora';
@@ -54,7 +61,7 @@ export function criarModeloResumo(resumo, agora = new Date()) {
     {
       id: 'umidade', rotulo: 'Umidade', valor: num(atual.umidade, 0), unidade: '%',
       detalhe: tendenciaTexto(atual.tendencia?.umidade, '%'),
-      faixa24h: d24.umidade && `mínima 24 h: ${num(d24.umidade.min, 0)} % às ${horaMinuto(d24.umidade.minEm)}`,
+      faixa24h: d24.umidade && `mínima 24 h: ${num(d24.umidade.min, 0)} % ${quando(d24.umidade.minEm, d24.umidade.minPorHora)}`,
     },
     atual.pontoOrvalho != null && {
       id: 'orvalho', rotulo: 'Ponto de orvalho', valor: num(atual.pontoOrvalho), unidade: '°C',
@@ -77,7 +84,7 @@ export function criarModeloResumo(resumo, agora = new Date()) {
     pior24h: pior && {
       nivel: pior,
       cor: corDoNivel(pior.id),
-      texto: `Pior momento em 24 h: ${pior.rotulo.toLowerCase()} (índice ${num(d24.risco.piorIndice, 2)}) às ${horaMinuto(d24.risco.piorEm)}`,
+      texto: `Pior momento em 24 h: ${pior.rotulo.toLowerCase()} (índice ${num(d24.risco.piorIndice, 2)}) ${quando(d24.risco.piorEm, d24.risco.piorPorHora)}`,
     },
     eventos: eventos.map(e => ({
       chave: e.registradoEm + e.tipo,

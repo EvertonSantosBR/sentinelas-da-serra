@@ -32,6 +32,32 @@ frontend/ (React no GitHub Pages)
                              ─▶ views/DeviceHeatmapView (grade, dica, legenda, tabela)
 ```
 
+### Fechamento diário (libera espaço sem perder o histórico)
+
+Durante o dia a estação grava uma leitura a cada 5 min (288 por dia). Às 00h30 o workflow
+`.github/workflows/fechamento.yml` fecha o dia anterior:
+
+```
+1. consolidar  consolidar_dia()  grava 24 linhas em `leituras_horarias` (média/mín/máx por hora)
+                                 e 1 linha em `resumo_diario` (nível predominante, pior momento,
+                                 horas em cada nível, extremos, eventos). Nada é apagado.
+2. gerar       fecharDia.js      PDF (resumo + gráficos de índice, temperatura e umidade) e
+                                 Excel (resumo, por hora, todas as leituras de 5 min, eventos)
+3. salvar      git push          relatorios/<MAC>/<ano>/<dia>.pdf|.xlsx no ramo `arquivo`
+4. arquivar    arquivar_dia()    confere que a contagem bate com o resumo e só então apaga as
+                                 leituras de 5 min do dia (a última leitura do aparelho fica)
+```
+
+- **Predominante** = o nível com mais horas no dia (cada hora vale pela média do índice);
+  empate fica com o mais grave. O **pior momento** (menor índice) é guardado à parte.
+- O mapa de calor lê `leituras_horarias` para dias fechados e as leituras brutas para hoje,
+  então continua igual depois da limpeza. O resumo de 24 h também junta as duas fontes.
+- 288 linhas/dia viram 25 (24 horas + 1 resumo): cerca de 92 % a menos no banco.
+- Se o push dos arquivos falhar, o job para antes de apagar. Se chegar leitura atrasada
+  depois de consolidar, o dia é pulado e reconsolidado na próxima noite.
+- O painel mostra o **Arquivo diário** (GET `/api/devices/:id/days`) com o nível predominante,
+  a barra de horas por nível e os links do PDF e do Excel.
+
 ## Estrutura
 
 ```
@@ -42,22 +68,27 @@ backend/
   src/models/RiskScale.js          níveis de risco (mesmos limites do SQL)
   src/models/ClimateMetrics.js     ponto de orvalho, sensação térmica, tendência
   src/controllers/                 Heatmap, Telemetry, Device + validação de entrada
-  src/routes/telemetryRoutes.js    GET /api/heatmap, POST /api/telemetry, GET /api/devices…
+  src/models/DailyArchiveModel.js  fechamento diário (consolidar, horas, leituras, arquivar)
+  src/reports/                     relatorioDiario (dados), pdfDiario (pdfkit), excelDiario (exceljs)
+  src/jobs/fecharDia.js            CLI do fechamento: consolidar | gerar | arquivar
+  src/routes/telemetryRoutes.js    GET /api/heatmap, POST /api/telemetry, GET /api/devices…/summary|days
   src/middleware/errors.js         erros com código estável (o frontend traduz)
   src/app.js · src/server.js       app (recebe o model por injeção) e ponto de entrada
   test/                            node:test, sem rede (model falso)
 frontend/
   src/services/                    cliente HTTP e endpoints
-  src/models/                      HeatmapModel, SummaryModel, RiskModel (puros, testados)
-  src/controllers/                 hooks: DashboardController, HeatmapViewController
-  src/views/                       DashboardLayout, MetricSummaryView, DeviceHeatmapView + parts/
+  src/models/                      HeatmapModel, SummaryModel, ArchiveModel, RiskModel (puros, testados)
+  src/controllers/                 hooks: DashboardController, HeatmapViewController, ArchiveController
+  src/views/                       DashboardLayout, MetricSummaryView, DeviceHeatmapView, DailyArchiveView + parts/
   src/styles/layout.css            identidade visual e rampas de cor validadas
   src/main.jsx                     liga controllers às views
 supabase/schema.sql                tabelas, RLS, registrar_leitura
 supabase/migrations/002_mapa_calor.sql  agregação horária
+supabase/migrations/003_fechamento_diario.sql  leituras_horarias, resumo_diario, consolidar/arquivar
 firmware/sentinelas_da_serra/      código do ESP32 (Arduino IDE)
 render.yaml                        blueprint do Render (API)
 .github/workflows/painel.yml       testes + build + deploy do painel no Pages
+.github/workflows/fechamento.yml   fechamento diário às 00h30 (relatórios no ramo `arquivo`)
 ```
 
 ### Decisões
@@ -87,7 +118,10 @@ npm test   # em cada pasta
 
 ## Banco (Supabase)
 
-1. Rode `supabase/schema.sql` e depois `supabase/migrations/002_mapa_calor.sql` no SQL Editor.
+1. Rode `supabase/schema.sql` e depois as migrações `002_mapa_calor.sql` e
+   `003_fechamento_diario.sql` no SQL Editor. A 003 cria a `arquivo_key`; copie o valor com
+   `select valor from privado.config where chave = 'arquivo_key';` e salve como segredo
+   `ARQUIVO_KEY` em Settings → Secrets and variables → Actions do repositório.
 2. Gere a chave dos dispositivos (fica no schema `privado`, fora da API):
    ```sql
    insert into privado.config (chave, valor)

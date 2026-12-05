@@ -14,5 +14,6 @@ export function telemetryRoutes(model, relogio) {
   r.post('/telemetry', telemetria.registrar);
   r.get('/devices', dispositivos.listar);
   r.get('/devices/:deviceId/summary', dispositivos.resumo);
+  r.get('/devices/:deviceId/days', dispositivos.diasFechados);
   return r;
 }

@@ -1,10 +1,10 @@
 // Esqueleto da pagina: barra com marca, estacao e status; area principal
-// com resumo, mapa de calor e diario; rodape. Nao busca dados: so organiza.
+// com resumo, mapa de calor, diario e arquivo diario; rodape. Nao busca dados: so organiza.
 import { BrandMark } from './parts/BrandMark.jsx';
 import { TopographyBackdrop } from './parts/TopographyBackdrop.jsx';
 import { StateMessage } from './parts/StateMessage.jsx';
 
-export function DashboardLayout({ painel, resumo, mapa, diario }) {
+export function DashboardLayout({ painel, resumo, mapa, diario, arquivo }) {
   const { statusGeral, erroGeral, tentarDeNovoGeral, estacoes, deviceId, selecionar } = painel;
   const status = resumo.modelo?.status;
 
@@ -55,6 +55,7 @@ export function DashboardLayout({ painel, resumo, mapa, diario }) {
             {resumo.view}
             {mapa}
             {diario}
+            {arquivo}
           </>
         )}
       </main>

@@ -1,0 +1,94 @@
+# Fechamento diario: toda madrugada resume o dia anterior, salva PDF + Excel
+# no ramo "arquivo" deste repositorio e so depois apaga as leituras de 5 min.
+#
+# Ordem pensada para nunca perder dado:
+#   1. consolidar  -> grava 24 linhas por hora + resumo do dia (nada e apagado)
+#   2. gerar       -> cria os relatorios a partir do banco
+#   3. salvar      -> commit/push no ramo "arquivo" (se falhar, o job para aqui)
+#   4. arquivar    -> confere a contagem e apaga as leituras de 5 min do dia
+#
+# Requer o segredo ARQUIVO_KEY (Settings > Secrets and variables > Actions).
+name: Fechamento diário
+
+on:
+  schedule:
+    - cron: '30 3 * * *' # 00:30 em Brasília (UTC-3)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fechamento
+  cancel-in-progress: false
+
+jobs:
+  fechar:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_URL: https://tpgyuhjtakzgbukvrdmj.supabase.co
+      # chave publica (a mesma do painel); escrever exige a ARQUIVO_KEY
+      SUPABASE_KEY: sb_publishable_nLnr-ZBCAl6z009kuyzzEA_AgGrj5aD
+      ARQUIVO_KEY: ${{ secrets.ARQUIVO_KEY }}
+      RAMO_ARQUIVO: arquivo
+    steps:
+      - name: Conferir segredo
+        run: |
+          if [ -z "$ARQUIVO_KEY" ]; then
+            echo "::error::Crie o segredo ARQUIVO_KEY em Settings > Secrets and variables > Actions (valor em privado.config no Supabase)."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar
+        working-directory: backend
+        run: npm ci
+
+      - name: Consolidar dias encerrados
+        working-directory: backend
+        run: node src/jobs/fecharDia.js consolidar
+
+      - name: Gerar PDF e Excel
+        working-directory: backend
+        run: node src/jobs/fecharDia.js gerar --saida "$RUNNER_TEMP/arquivo"
+
+      - name: Salvar no ramo arquivo
+        id: salvar
+        run: |
+          SAIDA="$RUNNER_TEMP/arquivo"
+          DIAS=$(node -p "require('$SAIDA/manifesto.json').length")
+          echo "dias=$DIAS" >> "$GITHUB_OUTPUT"
+          if [ "$DIAS" = "0" ]; then echo "Nada para arquivar."; exit 0; fi
+
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          RAMO_DIR="$RUNNER_TEMP/ramo"
+          if git ls-remote --exit-code --heads origin "$RAMO_ARQUIVO" > /dev/null; then
+            git fetch origin "$RAMO_ARQUIVO"
+            git worktree add --detach "$RAMO_DIR" "origin/$RAMO_ARQUIVO"
+          else
+            # primeira vez: ramo orfao, so com os relatorios
+            git worktree add --detach "$RAMO_DIR"
+            git -C "$RAMO_DIR" checkout --orphan "$RAMO_ARQUIVO"
+            git -C "$RAMO_DIR" rm -rfq .
+            printf '# Arquivo diário\n\nRelatórios gerados toda madrugada pelo workflow "Fechamento diário".\nCada dia tem um PDF (gráficos) e um Excel (todas as leituras de 5 min).\n' > "$RAMO_DIR/README.md"
+          fi
+
+          cp -r "$SAIDA/relatorios" "$RAMO_DIR/"
+          cd "$RAMO_DIR"
+          git add -A
+          LISTA=$(node -p "require('$SAIDA/manifesto.json').map(m => m.dia).filter((d, i, a) => a.indexOf(d) === i).join(', ')")
+          git diff --cached --quiet || git commit -q -m "Relatórios de $LISTA"
+          git push origin "HEAD:refs/heads/$RAMO_ARQUIVO"
+
+      - name: Apagar leituras de 5 min já arquivadas
+        if: steps.salvar.outputs.dias != '0'
+        working-directory: backend
+        run: node src/jobs/fecharDia.js arquivar --saida "$RUNNER_TEMP/arquivo"
