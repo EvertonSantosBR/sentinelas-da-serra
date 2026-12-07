@@ -39,11 +39,11 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
 
@@ -51,7 +51,15 @@ jobs:
         working-directory: backend
         run: npm ci
 
+      - name: Conferir chave no banco
+        working-directory: backend
+        run: node src/jobs/fecharDia.js conferir-chave
+
+      # um dia com problema nao trava os outros: os ja consolidados seguem
+      # para gerar/salvar/arquivar e a falha e relatada no ultimo passo
       - name: Consolidar dias encerrados
+        id: consolidar
+        continue-on-error: true
         working-directory: backend
         run: node src/jobs/fecharDia.js consolidar
 
@@ -92,3 +100,9 @@ jobs:
         if: steps.salvar.outputs.dias != '0'
         working-directory: backend
         run: node src/jobs/fecharDia.js arquivar --saida "$RUNNER_TEMP/arquivo"
+
+      - name: Relatar dia que nao consolidou
+        if: steps.consolidar.outcome == 'failure'
+        run: |
+          echo "::error::Algum dia nao foi consolidado (veja as anotacoes acima). Ele fica intacto no banco e e tentado de novo na proxima noite."
+          exit 1
