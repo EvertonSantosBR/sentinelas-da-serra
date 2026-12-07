@@ -177,7 +177,12 @@ function grafico(doc, { y, altura = 170, titulo, serie, campo, cor, casas = 1, f
     // rotulo fica dentro da area do grafico: acima/abaixo do ponto conforme o espaco
     const ly = acima ? (py - 12 < topo ? py + 4 : py - 12) : (py + 14 > topo + ih ? py - 12 : py + 4);
     doc.circle(X(p.minuto), py, 2.6).fill(cor);
-    doc.fillColor(TINTA).font('Helvetica-Bold').fontSize(8).text(`${rot} ${fmtNum(p[campo], casas)}`, Math.min(X(p.minuto) + 4, M + LARG - 60), ly, { lineBreak: false });
+    const rotulo = `${rot} ${fmtNum(p[campo], casas)}`;
+    const lx = Math.min(X(p.minuto) + 4, M + LARG - 60);
+    doc.font('Helvetica-Bold').fontSize(8);
+    // fundo branco: a linha com ruido passaria por cima do texto
+    doc.save().fillOpacity(0.9).rect(lx - 2, ly - 1.5, doc.widthOfString(rotulo) + 4, 11).fill('#ffffff').restore();
+    doc.fillColor(TINTA).text(rotulo, lx, ly, { lineBreak: false });
   }
   return y + altura;
 }
