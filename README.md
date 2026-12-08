@@ -34,7 +34,7 @@ frontend/ (React no GitHub Pages)
 
 ### Fechamento diário (libera espaço sem perder o histórico)
 
-Durante o dia a estação grava uma leitura a cada 5 min (288 por dia). Às 00h30 o workflow
+Durante o dia a estação grava uma leitura a cada 5 min (288 por dia). De madrugada (tentativas entre 00h17 e 05h43, porque o GitHub atrasa agendamentos) o workflow
 `.github/workflows/fechamento.yml` fecha o dia anterior:
 
 ```
@@ -88,7 +88,7 @@ supabase/migrations/003_fechamento_diario.sql  leituras_horarias, resumo_diario,
 firmware/sentinelas_da_serra/      código do ESP32 (Arduino IDE)
 render.yaml                        blueprint do Render (API)
 .github/workflows/painel.yml       testes + build + deploy do painel no Pages
-.github/workflows/fechamento.yml   fechamento diário às 00h30 (relatórios no ramo `arquivo`)
+.github/workflows/fechamento.yml   fechamento diário de madrugada (relatórios no ramo `arquivo`)
 ```
 
 ### Decisões

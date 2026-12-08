@@ -11,8 +11,14 @@
 name: Fechamento diário
 
 on:
+  # O GitHub atrasa agendamentos (aqui chegou a 11 h de atraso), sobretudo na
+  # hora cheia. Varias tentativas em minutos quebrados: a primeira que rodar
+  # fecha o dia; as outras nao acham dia aberto e terminam em segundos.
   schedule:
-    - cron: '30 3 * * *' # 00:30 em Brasília (UTC-3)
+    - cron: '17 3 * * *' # 00:17 em Brasília (UTC-3)
+    - cron: '43 4 * * *' # 01:43
+    - cron: '17 6 * * *' # 03:17
+    - cron: '43 8 * * *' # 05:43
   workflow_dispatch:
 
 permissions:

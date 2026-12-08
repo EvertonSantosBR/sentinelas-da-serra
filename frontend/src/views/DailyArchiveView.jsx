@@ -8,7 +8,7 @@ export function DailyArchiveView({ estado, dias, restantes, expandir, erro, tent
     <section className="cartao largo arquivo" aria-labelledby="t-arquivo" aria-busy={estado === 'carregando'}>
       <div className="arquivo-topo">
         <h2 className="rotulo" id="t-arquivo">Arquivo diário</h2>
-        <span className="arquivo-nota">fecha todo dia às 00h30 · PDF com gráficos + planilha com todas as leituras</span>
+        <span className="arquivo-nota">fecha de madrugada · PDF com gráficos + planilha com todas as leituras</span>
       </div>
 
       {estado === 'carregando' && <p className="mapa-carregando" role="status">Carregando dias fechados…</p>}
@@ -21,7 +21,7 @@ export function DailyArchiveView({ estado, dias, restantes, expandir, erro, tent
 
       {estado === 'vazio' && (
         <StateMessage tipo="vazio" titulo="Nenhum dia fechado ainda">
-          À 00h30 o dia anterior é resumido: fica o nível que predominou e as médias de cada hora,
+          De madrugada o dia anterior é resumido: fica o nível que predominou e as médias de cada hora,
           o PDF e a planilha são salvos e as leituras de 5 min são apagadas para liberar espaço.
         </StateMessage>
       )}
