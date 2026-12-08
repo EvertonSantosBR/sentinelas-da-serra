@@ -16,11 +16,12 @@
 .marca-nome small { display: block; font-weight: 500; font-size: 12px; color: var(--texto-2); }
 
 .nav {
-  display: flex; gap: 4px; margin-inline: auto; padding: 4px; border-radius: var(--raio-pilula);
+  margin-inline: auto; padding: 4px; border-radius: var(--raio-pilula);
   background: var(--superficie-2); border: 1px solid var(--linha);
   overflow-x: auto; scrollbar-width: none; min-width: 0;
 }
 .nav::-webkit-scrollbar { display: none; }
+.nav-abas { display: flex; gap: 4px; }
 .nav a {
   display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; text-decoration: none;
   padding: 8px 16px; border-radius: var(--raio-pilula);
@@ -29,7 +30,39 @@
 }
 .nav a:hover { color: var(--texto); }
 .nav-curto { display: none; }
-.nav a[aria-current="true"] { background: var(--texto); color: var(--fundo); }
+.nav a[aria-selected="true"] { background: var(--texto); color: var(--fundo); }
+.nav-contador {
+  display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: -2px;
+  border-radius: var(--raio-pilula); background: var(--acento); color: #fff; font-size: 10.5px; font-weight: 800;
+}
+
+/* ---------------------------------------------------------- abas e guia */
+.aba-painel { display: grid; gap: var(--vao); animation: entrar .35s ease-out both; }
+.aba-painel > * { min-width: 0; }
+@keyframes entrar { from { opacity: 0; transform: translateY(6px); } }
+.guia {
+  background:
+    radial-gradient(120% 140% at 0% 0%, var(--acento-suave), transparent 55%),
+    var(--vidro);
+}
+.guia-topo { display: grid; grid-template-columns: auto 1fr auto; gap: var(--e-4); align-items: start; }
+.guia-resumo { color: var(--texto-2); margin-top: 4px; max-width: 75ch; }
+.guia-alternar { white-space: nowrap; }
+.guia-itens {
+  list-style: none; margin: var(--e-5) 0 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: var(--e-3);
+}
+.guia-itens li {
+  position: relative; padding: var(--e-4); padding-top: 14px; border-radius: 18px;
+  background: var(--vidro-forte); border: 1px solid var(--linha);
+}
+.guia-numero {
+  display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; margin-bottom: 8px;
+  background: var(--acento-suave); color: var(--acento-texto); font-size: 12px; font-weight: 800;
+}
+.guia-itens h3 { font-size: var(--t-sm); font-weight: 700; margin-bottom: 4px; }
+.guia-itens p { font-size: var(--t-sm); color: var(--texto-2); line-height: 1.5; }
+.guia-fonte { margin-top: var(--e-3); font-size: var(--t-xs); color: var(--texto-3); }
 
 .barra-direita { display: flex; align-items: center; gap: var(--e-2); flex: none; }
 .seletor select {
@@ -57,8 +90,8 @@
 /* ---------------------------------------------------------- areas */
 .area-visao { display: grid; gap: var(--vao); align-items: start; }
 .coluna-principal, .coluna-lateral { display: grid; gap: var(--vao); min-width: 0; align-content: start; }
-.area-energia { display: grid; gap: var(--vao); align-items: start; }
-.area-energia > * { min-width: 0; }
+.energia-corpo { display: grid; gap: var(--e-5) var(--e-8); }
+.energia-esq, .energia-dir { min-width: 0; }
 
 /* ---------------------------------------------------------- KPIs */
 .kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-4); }
@@ -355,7 +388,11 @@
   .marca-nome small { display: none; }
   .barra-direita { margin-left: auto; }
   .nav { order: 3; width: 100%; margin: 0; justify-content: space-between; }
-  .nav a { padding: 8px 12px; flex: 1 0 auto; justify-content: center; }
+  .nav-abas { justify-content: space-between; }
+  .nav a { padding: 8px 9px; flex: 1 0 auto; justify-content: center; font-size: 12.5px; }
+  .guia-topo { grid-template-columns: auto 1fr; }
+  .guia-alternar { grid-column: 1 / -1; justify-self: start; padding-top: 0; }
+  .guia-icone { width: 36px; height: 36px; border-radius: 12px; }
   .nav a svg { display: none; }
   .nav-longo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .nav-curto { display: inline; }
@@ -402,7 +439,8 @@
 @media (min-width: 1100px) {
   .area-visao { grid-template-columns: minmax(0, 1fr) 360px; }
   .coluna-lateral { grid-template-columns: 1fr; }
-  .area-energia { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+  .energia-corpo { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  .energia-dir { padding-left: var(--e-8); border-left: 1px solid var(--linha); }
   .grafico { --alt-grafico: 240px; }
 }
 

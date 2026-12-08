@@ -79,8 +79,8 @@ frontend/
   src/services/                    cliente HTTP e endpoints
   src/models/                      Heatmap, Summary, Archive, Risk, Trend (24 h), Energy (puros, testados)
   src/controllers/                 hooks: Dashboard, HeatmapView, Archive, Trend, Energy
-  src/views/                       DashboardLayout, SummaryCards, TrendChartView, DeviceHeatmapView,
-                                   EnergyView, DailyArchiveView + parts/ (ícones, medidor, estados)
+  src/views/                       DashboardLayout (abas), SummaryCards, TrendChartView, DeviceHeatmapView,
+                                   EnergyView, DailyArchiveView, guias.js + parts/ (ícones, medidor, guia)
   src/styles/tokens.css            tokens de design (cores, tipografia, raios, sombras; claro e escuro)
   src/styles/base.css · painel.css componentes reutilizáveis e layout responsivo
   src/main.jsx                     liga controllers às views
@@ -112,9 +112,13 @@ render.yaml                        blueprint do Render (API)
 
 ### Painel
 
-- **Layout:** barra em pílula com navegação por seção, saudação, fileira de indicadores,
-  gráfico das últimas 24 h (uma barra por hora, cor = nível de risco) e, ao lado, o medidor
-  de risco e o status da estação. Depois: mapa de calor, energia + diário e arquivo diário.
+- **Abas:** Visão geral, Mapa de calor, Energia, Diário e Arquivo. A aba fica no endereço
+  (`#mapa`, `#energia`...), então dá para mandar o link de uma aba; o voltar do navegador
+  troca de aba e as setas do teclado andam entre elas.
+- **Explicação em cada aba** (`views/guias.js`): o que a aba mostra e como ler cada parte.
+  Pode ser escondida ("Esconder explicação"); a escolha fica salva no navegador.
+- **Visão geral:** indicadores, gráfico das últimas 24 h (uma barra por hora, cor = nível de
+  risco) e, ao lado, o medidor de risco e o status da estação.
 - **Responsivo:** 1 coluna no celular (< 720 px), 2 no tablet, coluna lateral no desktop
   (≥ 1100 px). Tema claro e escuro pelos tokens, seguindo o sistema.
 - **Energia e custo:** hoje é uma **estimativa**: corrente média de cada componente

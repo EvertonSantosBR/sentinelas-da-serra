@@ -31,6 +31,8 @@ export function EnergyView({ estado, modelo, tarifa, setTarifa, tarifaPadrao }) 
         <span className={`chip-fonte ${m.fonte}`} title={m.metodo}>{m.fonteTexto}</span>
       </header>
 
+      <div className="energia-corpo">
+      <div className="energia-esq">
       <div className="energia-numeros">
         <div>
           <span className="destaque-rotulo">Últimas 24 h</span>
@@ -70,6 +72,8 @@ export function EnergyView({ estado, modelo, tarifa, setTarifa, tarifaPadrao }) 
         </div>
       )}
 
+      </div>
+      <div className="energia-dir">
       <div className="energia-partes">
         <p className="mini-titulo">De onde vem o consumo</p>
         <div className="barra-empilhada" role="img" aria-label={m.potencia.partes.map(p => `${p.nome} ${p.percentual}`).join(', ')}>
@@ -90,6 +94,8 @@ export function EnergyView({ estado, modelo, tarifa, setTarifa, tarifaPadrao }) 
         <summary>Como o custo é calculado</summary>
         <p>{m.metodo} O custo é a energia em kWh vezes a tarifa. Com um medidor de corrente (ex.: INA219) ligado ao ESP32, o painel passa a usar o consumo medido de cada dia.</p>
       </details>
+      </div>
+      </div>
     </section>
   );
 }

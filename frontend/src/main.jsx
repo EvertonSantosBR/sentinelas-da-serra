@@ -38,6 +38,7 @@ function Painel() {
       nomeEstacao={resumo.modelo?.nome}
       slots={{
         status: resumo.modelo?.status,
+        eventos: resumo.modelo?.eventos?.length || 0,
         kpis: <KpiTilesView {...cartoesResumo} />,
         tendencia: <TrendChartView {...tendencia} />,
         risco: <RiskCardView {...cartoesResumo} />,
