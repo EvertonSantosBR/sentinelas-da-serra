@@ -13,11 +13,15 @@
     Resistor de pull-up de 4,7 kOhm entre DATA e VCC
     (modulos de 3 pinos ja possuem o resistor embutido)
 
-  DESTINO DOS DADOS (HTTPS, certificado verificado):
-    1) API propria: POST https://API_HOST/api/telemetry (backend Express no Render)
-    2) Reserva, se a API nao responder: funcao public.registrar_leitura no Supabase
-    Os dois caminhos exigem a DEVICE_KEY, conferida dentro do banco.
-    URL, chave publica e DEVICE_KEY ficam em secrets.h (fora do GitHub).
+  DESTINO DOS DADOS (cada leitura vai para os dois lados):
+    A) VPS (como no firmware original): POST http://VPS_HOST:VPS_PORT/dados
+       com {"device_id","temperatura","umidade"[,"ssid"]}. So e ativado se
+       VPS_HOST estiver definido no secrets.h. Falha na VPS nao bloqueia B.
+    B) Banco (HTTPS, certificado verificado):
+       1) API propria: POST https://API_HOST/api/telemetry (backend Express no Render)
+       2) Reserva, se a API nao responder: funcao public.registrar_leitura no Supabase
+       Os dois caminhos exigem a DEVICE_KEY, conferida dentro do banco.
+    URL, chave publica, DEVICE_KEY e endereco da VPS ficam em secrets.h (fora do GitHub).
 
   SINAIS ESPECIAIS (convertidos em eventos pelo banco):
     555.555 -> primeira ativacao nesta rede Wi-Fi (envia tambem o SSID)
@@ -50,6 +54,16 @@
 #define API_HOST "sentinelas-da-serra-api.onrender.com"
 #endif
 
+// VPS (servidor REST do firmware original). Defina VPS_HOST no secrets.h.
+#ifdef VPS_HOST
+#ifndef VPS_PORT
+#define VPS_PORT 4567
+#endif
+#ifndef VPS_PATH
+#define VPS_PATH "/dados"
+#endif
+#endif
+
 // ===================== PORTAL DE CONFIGURACAO =====================
 const char* AP_CONFIG_SSID     = "ESP32-Setup";   // mesmo nome do roteiro
 const char* AP_CONFIG_PASSWORD = "12345678";
@@ -79,10 +93,18 @@ Preferences preferencias;
 const char* NVS_NAMESPACE  = "sistema";
 const char* NVS_CHAVE_SSID = "ssidAtivado";
 bool primeiraAtivacaoNesteAP = false;
+bool falta555Vps   = false;   // o 555.555 so e confirmado quando os dois
+bool falta555Banco = false;   // destinos (VPS e banco) tiverem recebido
 String ssidAtual = "";
 
 WiFiManager wifiManager;
 esp_reset_reason_t motivoUltimoReset;
+
+// Resultado do envio para cada destino (VPS e banco).
+struct Envio {
+  bool vps;
+  bool banco;
+};
 
 // ------------------------------------------------------------------
 void logMotivoReset() {
@@ -110,6 +132,10 @@ void verificarPrimeiraAtivacaoNesteAP() {
   preferencias.end();
 
   primeiraAtivacaoNesteAP = (ssidGravado != ssidAtual);
+  falta555Banco = primeiraAtivacaoNesteAP;
+#ifdef VPS_HOST
+  falta555Vps = primeiraAtivacaoNesteAP;
+#endif
   if (ssidGravado.length() == 0) {
     Serial.println("Nenhum SSID na NVS: primeiro boot deste dispositivo.");
   } else if (primeiraAtivacaoNesteAP) {
@@ -229,25 +255,49 @@ int postarJson(const String &url, const String &payload, uint16_t timeoutMs, boo
   return codigo;
 }
 
-// Envia uma leitura (ou sinal). Caminho principal: API propria
-// (POST /api/telemetry, backend Express). Se a API nao responder
-// (fora do ar, acordando, erro 5xx), grava direto na funcao
-// registrar_leitura do Supabase para nao perder a leitura.
-// Recusa da API (4xx: chave ou faixa invalida) nao tenta de novo.
-bool enviarDados(float temp, float umid, int casasDecimais, const String &ssidParaEnviar = "") {
-  if (WiFi.status() != WL_CONNECTED) {
-    Serial.println("Sem Wi-Fi. Envio cancelado.");
+// VPS: mesmo POST do firmware original (HTTP simples, JSON sem chave).
+// Devolve true com resposta 2xx. Sem VPS_HOST no secrets.h, nao envia.
+bool enviarVps(const String &mac, const String &t, const String &u, const String &ssidJson) {
+#ifdef VPS_HOST
+  String payload = "{\"device_id\":\"" + mac + "\",";
+  payload += "\"temperatura\":" + t + ",";
+  payload += "\"umidade\":" + u;
+  if (ssidJson.length()) payload += ",\"ssid\":" + ssidJson;
+  payload += "}";
+
+  String url = String("http://") + VPS_HOST + ":" + String(VPS_PORT) + VPS_PATH;
+  Serial.println("-> VPS " + url);
+
+  WiFiClient cliente;
+  HTTPClient http;
+  if (!http.begin(cliente, url)) {
+    Serial.println("  Falha ao iniciar HTTP para a VPS.");
     return false;
   }
+  http.setConnectTimeout(5000);
+  http.setTimeout(5000);
+  http.addHeader("Content-Type", "application/json");
 
-  String mac = WiFi.macAddress();
-  String t = String(temp, casasDecimais);
-  String u = String(umid, casasDecimais);
+  int codigo = http.POST(payload);
+  if (codigo > 0) {
+    Serial.printf("  HTTP %d %s\n", codigo, http.getString().c_str());
+  } else {
+    Serial.printf("  Erro HTTP: %s\n", http.errorToString(codigo).c_str());
+  }
+  http.end();
+  return codigo >= 200 && codigo < 300;
+#else
+  return true;  // VPS desativada: nada a enviar
+#endif
+}
+
+// Banco: caminho principal e a API propria (POST /api/telemetry,
+// backend Express). Se a API nao responder (fora do ar, acordando,
+// erro 5xx), grava direto na funcao registrar_leitura do Supabase
+// para nao perder a leitura. Recusa da API (4xx: chave ou faixa
+// invalida) nao tenta de novo.
+bool enviarBanco(const String &mac, const String &t, const String &u, const String &ssidJson) {
   String rssi = String(WiFi.RSSI());
-  String ssidJson = ssidParaEnviar.length() ? "\"" + escaparJson(ssidParaEnviar) + "\"" : "";
-
-  Serial.printf("Enviando: Temp=%s | Umid=%s | MAC=%s\n", t.c_str(), u.c_str(), mac.c_str());
-
   String api = "{\"device_id\":\"" + mac + "\",\"chave\":\"" DEVICE_KEY "\"";
   api += ",\"temperatura\":" + t + ",\"umidade\":" + u + ",\"rssi\":" + rssi;
   if (ssidJson.length()) api += ",\"ssid\":" + ssidJson;
@@ -268,16 +318,44 @@ bool enviarDados(float temp, float umid, int casasDecimais, const String &ssidPa
   return codigo >= 200 && codigo < 300;
 }
 
+// Envia uma leitura (ou sinal) para a VPS e para o banco. Um destino
+// fora do ar nao impede o outro de receber.
+Envio enviarDados(float temp, float umid, int casasDecimais, const String &ssidParaEnviar = "",
+                  bool paraVps = true, bool paraBanco = true) {
+  Envio r = { !paraVps, !paraBanco };
+  if (WiFi.status() != WL_CONNECTED) {
+    Serial.println("Sem Wi-Fi. Envio cancelado.");
+    return r;
+  }
+
+  String mac = WiFi.macAddress();
+  String t = String(temp, casasDecimais);
+  String u = String(umid, casasDecimais);
+  String ssidJson = ssidParaEnviar.length() ? "\"" + escaparJson(ssidParaEnviar) + "\"" : "";
+
+  Serial.printf("Enviando: Temp=%s | Umid=%s | MAC=%s\n", t.c_str(), u.c_str(), mac.c_str());
+
+  if (paraVps)   r.vps   = enviarVps(mac, t, u, ssidJson);
+  if (paraBanco) r.banco = enviarBanco(mac, t, u, ssidJson);
+  return r;
+}
+
 void enviarLeitura(float temp, float umid) {
   enviarDados(temp, umid, 1);
 }
 
+// 555.555 vai para cada destino ate ser aceito; o SSID so e gravado
+// na NVS quando a VPS e o banco tiverem confirmado.
 void enviarSinalPrimeiraAtivacaoNesteAP() {
   Serial.printf("Primeira ativacao na rede \"%s\": enviando 555.555...\n", ssidAtual.c_str());
-  if (enviarDados(555.555, 555.555, 3, ssidAtual)) {
+  Envio r = enviarDados(555.555, 555.555, 3, ssidAtual, falta555Vps, falta555Banco);
+  if (r.vps)   falta555Vps = false;
+  if (r.banco) falta555Banco = false;
+  if (!falta555Vps && !falta555Banco) {
     confirmarPrimeiraAtivacaoNesteAP();
   } else {
-    Serial.println("Falhou. Nova tentativa no proximo ciclo.");
+    Serial.printf("Faltou confirmar 555.555 em:%s%s. Nova tentativa no proximo ciclo.\n",
+                  falta555Vps ? " VPS" : "", falta555Banco ? " banco" : "");
   }
 }
 
