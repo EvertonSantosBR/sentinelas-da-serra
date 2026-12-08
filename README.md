@@ -77,10 +77,12 @@ backend/
   test/                            node:test, sem rede (model falso)
 frontend/
   src/services/                    cliente HTTP e endpoints
-  src/models/                      HeatmapModel, SummaryModel, ArchiveModel, RiskModel (puros, testados)
-  src/controllers/                 hooks: DashboardController, HeatmapViewController, ArchiveController
-  src/views/                       DashboardLayout, MetricSummaryView, DeviceHeatmapView, DailyArchiveView + parts/
-  src/styles/layout.css            identidade visual e rampas de cor validadas
+  src/models/                      Heatmap, Summary, Archive, Risk, Trend (24 h), Energy (puros, testados)
+  src/controllers/                 hooks: Dashboard, HeatmapView, Archive, Trend, Energy
+  src/views/                       DashboardLayout, SummaryCards, TrendChartView, DeviceHeatmapView,
+                                   EnergyView, DailyArchiveView + parts/ (ícones, medidor, estados)
+  src/styles/tokens.css            tokens de design (cores, tipografia, raios, sombras; claro e escuro)
+  src/styles/base.css · painel.css componentes reutilizáveis e layout responsivo
   src/main.jsx                     liga controllers às views
 supabase/schema.sql                tabelas, RLS, registrar_leitura
 supabase/migrations/002_mapa_calor.sql  agregação horária
@@ -108,11 +110,26 @@ render.yaml                        blueprint do Render (API)
   ícone e rótulo. Temperatura e umidade usam rampas de um só tom (validadas: luminosidade
   monótona, degraus visíveis, contraste com o fundo) em 6 classes de limites redondos.
 
+### Painel
+
+- **Layout:** barra em pílula com navegação por seção, saudação, fileira de indicadores,
+  gráfico das últimas 24 h (uma barra por hora, cor = nível de risco) e, ao lado, o medidor
+  de risco e o status da estação. Depois: mapa de calor, energia + diário e arquivo diário.
+- **Responsivo:** 1 coluna no celular (< 720 px), 2 no tablet, coluna lateral no desktop
+  (≥ 1100 px). Tema claro e escuro pelos tokens, seguindo o sistema.
+- **Energia e custo:** hoje é uma **estimativa**: corrente média de cada componente
+  (ESP32 com Wi-Fi, placa, DHT22) × 5 V ÷ eficiência da fonte = potência na tomada, vezes as
+  horas no ar (cada leitura prova 5 min ligada). O custo usa a tarifa digitada no painel
+  (guardada no navegador). Se a API passar a mandar `energiaWh` por dia em
+  `/api/devices/:id/days` (ex.: medidor INA219 no 5 V), o `EnergyModel` usa o valor medido e
+  o painel marca a fonte como "medido", sem mudar a tela.
+
 ## Rodar localmente
 
 ```bash
 cd backend && cp .env.example .env && npm install && npm run dev    # http://localhost:3000
 cd frontend && npm install && npm run dev                            # http://localhost:5173
+# sem backend local: API_ALVO=https://sentinelas-da-serra-api.onrender.com npm run dev
 npm test   # em cada pasta
 ```
 

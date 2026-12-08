@@ -6,7 +6,7 @@ export function StateMessage({ tipo, titulo, children, acao }) {
       <div>
         <p className="estado-titulo">{titulo}</p>
         {children && <p className="estado-texto">{children}</p>}
-        {acao && <button type="button" className="botao-linha" onClick={acao.onClick}>{acao.rotulo}</button>}
+        {acao && <button type="button" className="botao" onClick={acao.onClick}>{acao.rotulo}</button>}
       </div>
     </div>
   );

@@ -29,5 +29,6 @@ export function useArchiveController(deviceId) {
     expandir: () => setExpandido(true),
     erro: recurso.erro && mensagemDeErro(recurso.erro),
     tentarDeNovo: recurso.tentarDeNovo,
+    bruto: recurso.dados, // reaproveitado pelo painel de energia
   };
 }

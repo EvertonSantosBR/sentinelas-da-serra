@@ -49,6 +49,7 @@ export function useDashboardController() {
       modelo,
       erro: resumo.erro && mensagemDeErro(resumo.erro),
       tentarDeNovo: resumo.tentarDeNovo,
+      leituras24h: resumo.dados?.ultimas24h?.leituras ?? null,
     },
   };
 }

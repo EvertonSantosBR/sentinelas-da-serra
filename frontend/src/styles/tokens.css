@@ -1,0 +1,138 @@
+/* ==========================================================
+   SENTINELAS DA SERRA - tokens de design
+   Estetica SaaS: fundo em degrade suave, cartoes de vidro fosco,
+   cantos bem arredondados, acento violeta so na interface.
+   Cores de DADO (risco, energia) sao validadas para daltonismo
+   e nunca reaproveitadas como acento.
+   ========================================================== */
+
+:root {
+  /* ---------- superficies ---------- */
+  --fundo: #eef0f8;
+  --fundo-mancha-1: #ddd6ff;   /* lilas */
+  --fundo-mancha-2: #ffe1ec;   /* rosa  */
+  --fundo-mancha-3: #d9ecff;   /* azul  */
+  --vidro: rgba(255, 255, 255, .72);
+  --vidro-forte: rgba(255, 255, 255, .9);
+  --vidro-borda: rgba(255, 255, 255, .85);
+  --superficie: #fbfbfe;        /* superficie dos graficos (validacao) */
+  --superficie-2: #f3f2fa;      /* campos, trilhos, linhas da tabela */
+  --linha: rgba(23, 22, 43, .08);
+  --trilho: #e7e5f2;
+
+  /* ---------- texto ---------- */
+  --texto: #17162b;
+  --texto-2: #5f5e78;           /* 5,9:1 sobre a superficie */
+  --texto-3: #8a89a3;           /* so para eixos e rotulos pequenos */
+
+  /* ---------- acento da interface ---------- */
+  --acento: #6c5ce7;
+  --acento-2: #9b8cff;
+  --acento-suave: #ece9fe;
+  --acento-texto: #5141d4;
+  --foco: #6c5ce7;
+
+  /* ---------- risco (escala ordinal validada) ---------- */
+  --r-baixo: #3fa86a;
+  --r-moderado: #4a8fd8;
+  --r-alto: #d6ab1c;
+  --r-muito_alto: #e65f1c;
+  --r-critico: #b0174c;
+
+  /* ---------- estados ---------- */
+  --ok: #2f9e62;
+  --aviso: #c98a00;
+  --erro: #c8264f;
+  --info: #4a8fd8;
+
+  /* ---------- energia (categorica validada) ---------- */
+  --e-esp32: #6a4ce2;
+  --e-placa: #00b894;
+  --e-dht22: #f47230;
+  --e-fonte: #b9b8cc;
+  --e-barra: #6c5ce7;
+
+  /* ---------- rampas sequenciais do mapa de calor ---------- */
+  --seq-temp-1: #cda896; --seq-temp-2: #c98a69; --seq-temp-3: #c36a38;
+  --seq-temp-4: #b64a00; --seq-temp-5: #9a3700; --seq-temp-6: #7c2900;
+  --seq-umid-1: #92b5be; --seq-umid-2: #6ba1ae; --seq-umid-3: #408d9f;
+  --seq-umid-4: #00798f; --seq-umid-5: #006379; --seq-umid-6: #004d60;
+  --vazio: rgba(23, 22, 43, .06);
+  --grade: rgba(23, 22, 43, .07);
+
+  /* ---------- tipografia ---------- */
+  --fonte: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fonte-dado: 'JetBrains Mono', ui-monospace, monospace;
+  --t-xs: 11.5px;
+  --t-sm: 13px;
+  --t-md: 15px;
+  --t-lg: 18px;
+  --t-xl: clamp(26px, 3.4vw, 34px);
+  --t-num: clamp(26px, 2.6vw, 32px);
+
+  /* ---------- forma ---------- */
+  --raio-sm: 10px;
+  --raio: 16px;
+  --raio-lg: 24px;
+  --raio-pilula: 999px;
+  --sombra: 0 1px 0 rgba(255, 255, 255, .8) inset, 0 10px 30px -12px rgba(52, 41, 140, .18);
+  --sombra-flutuante: 0 18px 40px -16px rgba(30, 24, 80, .35);
+  --desfoque: blur(18px) saturate(1.4);
+
+  /* ---------- espaco ---------- */
+  --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 20px; --e-6: 24px; --e-8: 32px;
+  --vao: 20px;
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fundo: #0f1020;
+    --fundo-mancha-1: rgba(108, 92, 231, .32);
+    --fundo-mancha-2: rgba(214, 74, 140, .18);
+    --fundo-mancha-3: rgba(56, 120, 220, .2);
+    --vidro: rgba(28, 29, 48, .72);
+    --vidro-forte: rgba(34, 35, 58, .94);
+    --vidro-borda: rgba(255, 255, 255, .07);
+    --superficie: #1c1d30;
+    --superficie-2: #25263d;
+    --linha: rgba(255, 255, 255, .08);
+    --trilho: #2f3050;
+
+    --texto: #f1f0fb;
+    --texto-2: #b3b2cc;
+    --texto-3: #85849f;
+
+    --acento: #8f7bf5;
+    --acento-2: #b3a6ff;
+    --acento-suave: rgba(143, 123, 245, .16);
+    --acento-texto: #c3b9ff;
+    --foco: #b3a6ff;
+
+    --r-alto: #ecc63e;
+
+    --ok: #4cc47f;
+    --aviso: #e7b43a;
+    --erro: #ff5c84;
+    --info: #6aa7ec;
+
+    --e-esp32: #8f7bf5;
+    --e-placa: #14b08c;
+    --e-dht22: #e8763a;
+    --e-fonte: #5d5c7a;
+    --e-barra: #8f7bf5;
+
+    --seq-temp-1: #824f34; --seq-temp-2: #a5623f; --seq-temp-3: #cd7342;
+    --seq-temp-4: #f3884c; --seq-temp-5: #ffa56f; --seq-temp-6: #ffc89e;
+    --seq-umid-1: #346976; --seq-umid-2: #428392; --seq-umid-3: #449eb3;
+    --seq-umid-4: #53bad1; --seq-umid-5: #6fd4ec; --seq-umid-6: #9fecff;
+    --vazio: rgba(255, 255, 255, .06);
+    --grade: rgba(255, 255, 255, .07);
+
+    --sombra: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 14px 34px -16px rgba(0, 0, 0, .7);
+    --sombra-flutuante: 0 18px 40px -14px rgba(0, 0, 0, .75);
+
+    color-scheme: dark;
+  }
+}

@@ -12,11 +12,11 @@ export function DeviceHeatmapView(props) {
     metrica, metricas, setMetrica, dias, periodos, setDias } = props;
 
   return (
-    <section className="cartao largo mapa" aria-labelledby="t-mapa" aria-busy={estado === 'carregando' || estado === 'acordando'}>
-      <header className="mapa-cabeca">
+    <section className="cartao mapa" aria-labelledby="t-mapa" aria-busy={estado === 'carregando' || estado === 'acordando'}>
+      <header className="cartao-cabeca mapa-cabeca">
         <div>
-          <h2 className="titulo-secao" id="t-mapa">Mapa de calor horário</h2>
-          <p className="mapa-sub">
+          <h2 className="cartao-titulo" id="t-mapa">Mapa de calor horário</h2>
+          <p className="cartao-sub">
             {modelo ? modelo.metrica.titulo : 'Cada quadrado é uma hora de leituras reais da estação'}
             {atualizando && <span className="atualizando"> · atualizando…</span>}
           </p>
@@ -180,7 +180,7 @@ function MapaComDados({ modelo }) {
       <Legenda modelo={modelo} />
 
       <div className="mapa-rodape">
-        <button type="button" className="botao-linha" aria-expanded={tabela} onClick={() => setTabela(t => !t)}>
+        <button type="button" className="botao-texto" aria-expanded={tabela} onClick={() => setTabela(t => !t)}>
           {tabela ? 'Esconder tabela' : 'Ver como tabela'}
         </button>
         <details className="metodo">

@@ -35,6 +35,8 @@ export function useHeatmapController(deviceId, agora) {
     atualizando: recurso.atualizando,
     tentarDeNovo: recurso.tentarDeNovo,
     nomeEstacao: recurso.dados?.dispositivo?.nome,
+    bruto: recurso.dados,        // reaproveitado pelo grafico de 24 h
+    statusRede: recurso.status,
     metrica,
     metricas: Object.values(METRICAS).map(m => ({ valor: m.id, rotulo: m.rotulo })),
     setMetrica,

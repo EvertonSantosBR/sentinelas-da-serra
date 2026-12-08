@@ -2,14 +2,20 @@
 // predominou, as 24 h divididas por nivel e os relatorios (PDF e Excel).
 // As leituras de 5 min desses dias ja foram apagadas para liberar espaco.
 import { StateMessage } from './parts/StateMessage.jsx';
+import { Icone } from './parts/Icone.jsx';
 
 export function DailyArchiveView({ estado, dias, restantes, expandir, erro, tentarDeNovo }) {
   return (
-    <section className="cartao largo arquivo" aria-labelledby="t-arquivo" aria-busy={estado === 'carregando'}>
-      <div className="arquivo-topo">
-        <h2 className="rotulo" id="t-arquivo">Arquivo diário</h2>
-        <span className="arquivo-nota">fecha de madrugada · PDF com gráficos + planilha com todas as leituras</span>
-      </div>
+    <section className="cartao arquivo" aria-labelledby="t-arquivo" aria-busy={estado === 'carregando'}>
+      <header className="cartao-cabeca">
+        <div className="titulo-com-icone">
+          <span className="kpi-icone kpi-arquivo"><Icone nome="arquivo" /></span>
+          <div>
+            <h2 className="cartao-titulo" id="t-arquivo">Arquivo diário</h2>
+            <p className="cartao-sub">fecha de madrugada · PDF com gráficos + planilha com todas as leituras</p>
+          </div>
+        </div>
+      </header>
 
       {estado === 'carregando' && <p className="mapa-carregando" role="status">Carregando dias fechados…</p>}
 
@@ -51,8 +57,8 @@ export function DailyArchiveView({ estado, dias, restantes, expandir, erro, tent
                 <span className="dia-arquivos">
                   {d.arquivos ? (
                     <>
-                      <a href={d.arquivos.pdf} target="_blank" rel="noopener noreferrer">PDF</a>
-                      <a href={d.arquivos.xlsx} rel="noopener noreferrer">Excel</a>
+                      <a href={d.arquivos.pdf} target="_blank" rel="noopener noreferrer"><Icone nome="arquivo" tamanho={15} />PDF</a>
+                      <a href={d.arquivos.xlsx} rel="noopener noreferrer"><Icone nome="baixar" tamanho={15} />Excel</a>
                     </>
                   ) : (
                     <span className="aguardando">salvando…</span>
@@ -62,7 +68,7 @@ export function DailyArchiveView({ estado, dias, restantes, expandir, erro, tent
             ))}
           </ul>
           {restantes > 0 && (
-            <button type="button" className="botao-linha" onClick={expandir}>Mostrar mais {restantes} dias</button>
+            <button type="button" className="botao-texto" onClick={expandir}>Mostrar mais {restantes} dias</button>
           )}
         </>
       )}

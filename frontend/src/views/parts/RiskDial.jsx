@@ -1,38 +1,36 @@
-// Mostrador semicircular: 5 setores (um por nivel) e ponteiro na posicao
-// do indice atual. O rotulo de cada setor garante leitura sem depender da cor.
+// Medidor segmentado: um arco de tracos arredondados, divididos em 5 faixas
+// iguais (uma por nivel). Os tracos ate a posicao atual ganham a cor do
+// nivel de cada faixa; o resto fica no trilho neutro. O nome do nivel e o
+// indice vao em texto logo abaixo (a cor nunca e a unica pista).
 import { NIVEIS, corDoNivel } from '../../models/RiskModel.js';
 
-const CX = 160, CY = 170, R = 142, r = 96;
-const ponto = (ang, raio) => [CX + Math.cos(ang) * raio, CY - Math.sin(ang) * raio];
+const CX = 120, CY = 118, R1 = 80, R2 = 102, N = 30;
 
-export function RiskDial({ posicao, rotulo }) {
+export function RiskDial({ posicao = 0, rotulo }) {
+  const p = Math.min(1, Math.max(0, posicao));
+  const angP = Math.PI - p * Math.PI;
   return (
-    <svg className="mostrador" viewBox="-56 0 432 186" role="img" aria-label={rotulo}>
-      {NIVEIS.map((n, i) => {
-        const a0 = Math.PI - (i / NIVEIS.length) * Math.PI;
-        const a1 = Math.PI - ((i + 1) / NIVEIS.length) * Math.PI;
-        const [x0, y0] = ponto(a0, R), [x1, y1] = ponto(a1, R);
-        const [x2, y2] = ponto(a1, r), [x3, y3] = ponto(a0, r);
-        const meio = (a0 + a1) / 2;
-        const [tx, ty] = ponto(meio, R + 12);
-        const anc = Math.cos(meio) > 0.3 ? 'start' : Math.cos(meio) < -0.3 ? 'end' : 'middle';
+    <svg className="medidor" viewBox="0 0 240 132" role="img" aria-label={rotulo}>
+      {Array.from({ length: N }, (_, k) => {
+        const pos = (k + 0.5) / N;
+        const ang = Math.PI - pos * Math.PI;
+        const nivel = NIVEIS[Math.min(NIVEIS.length - 1, Math.floor(pos * NIVEIS.length))];
+        const cheio = pos <= p + 0.5 / N;
+        const [c, s] = [Math.cos(ang), Math.sin(ang)];
         return (
-          <g key={n.id}>
-            <path className="setor" fill={corDoNivel(n.id)} d={`M${x0} ${y0} A${R} ${R} 0 0 1 ${x1} ${y1} L${x2} ${y2} A${r} ${r} 0 0 0 ${x3} ${y3}Z`} />
-            <text x={tx} y={ty} textAnchor={anc}>{n.rotulo}</text>
-          </g>
+          <line
+            key={k}
+            x1={CX + c * R1} y1={CY - s * R1} x2={CX + c * R2} y2={CY - s * R2}
+            stroke={cheio ? corDoNivel(nivel.id) : 'var(--trilho)'}
+            strokeWidth="7" strokeLinecap="round"
+            className={cheio ? 'traco cheio' : 'traco'}
+            style={{ '--atraso': `${k * 18}ms` }}
+          />
         );
       })}
-      {Array.from({ length: 21 }, (_, k) => {
-        const a = Math.PI - (k / 20) * Math.PI;
-        const [x0, y0] = ponto(a, r - 6), [x1, y1] = ponto(a, r - (k % 4 === 0 ? 14 : 10));
-        return <line key={k} x1={x0} y1={y0} x2={x1} y2={y1} stroke="var(--veio)" strokeWidth={k % 4 === 0 ? 2 : 1} />;
-      })}
-      <g className="ponteiro" style={{ transform: `rotate(${-90 + (posicao ?? 0) * 180}deg)` }}>
-        <path d={`M${CX - 5} ${CY} L${CX} ${CY - R + 8} L${CX + 5} ${CY} Z`} fill="var(--papel)" />
-        <circle cx={CX} cy={CY} r="11" fill="var(--papel)" />
-        <circle cx={CX} cy={CY} r="4" fill="var(--tora)" />
-      </g>
+      <circle
+        className="marcador" cx={CX + Math.cos(angP) * (R2 + 12)} cy={CY - Math.sin(angP) * (R2 + 12)} r="4.5"
+      />
     </svg>
   );
 }

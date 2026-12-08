@@ -42,3 +42,12 @@ export function tempoDesde(iso, agora = new Date()) {
 
 const fmtHoraMin = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
 export const horaMinuto = iso => (iso ? fmtHoraMin.format(new Date(iso)) : '—');
+
+// "Bom dia" / "Boa tarde" / "Boa noite" pela hora de Brasilia
+export function saudacao(agora = new Date(), fuso = 'America/Sao_Paulo') {
+  const h = horaLocal(agora, fuso);
+  return h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+}
+
+const fmtDataLonga = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Sao_Paulo' });
+export const dataLonga = (agora = new Date()) => fmtDataLonga.format(agora);
