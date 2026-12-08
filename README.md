@@ -116,7 +116,7 @@ render.yaml                        blueprint do Render (API)
   (`#mapa`, `#energia`...), então dá para mandar o link de uma aba; o voltar do navegador
   troca de aba e as setas do teclado andam entre elas.
 - **Explicação em cada aba** (`views/guias.js`): o que a aba mostra e como ler cada parte.
-  Pode ser escondida ("Esconder explicação"); a escolha fica salva no navegador.
+  Começa escondida (faixa "Como ler esta aba"); quem abre ou fecha, fica salvo no navegador.
 - **Visão geral:** indicadores, gráfico das últimas 24 h (uma barra por hora, cor = nível de
   risco) e, ao lado, o medidor de risco e o status da estação.
 - **Responsivo:** 1 coluna no celular (< 720 px), 2 no tablet, coluna lateral no desktop

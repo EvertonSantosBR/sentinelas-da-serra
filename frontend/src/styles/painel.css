@@ -64,6 +64,24 @@
 .guia-itens p { font-size: var(--t-sm); color: var(--texto-2); line-height: 1.5; }
 .guia-fonte { margin-top: var(--e-3); font-size: var(--t-xs); color: var(--texto-3); }
 
+/* explicacao fechada: faixa fina, discreta */
+.guia-faixa {
+  display: flex; align-items: center; gap: 10px; width: 100%; cursor: pointer; text-align: left;
+  padding: 9px 14px; border-radius: var(--raio-pilula);
+  background: var(--vidro); -webkit-backdrop-filter: var(--desfoque); backdrop-filter: var(--desfoque);
+  border: 1px dashed color-mix(in srgb, var(--acento) 35%, var(--linha));
+  font-size: var(--t-sm); font-weight: 600; color: var(--acento-texto);
+  transition: background .2s, border-color .2s;
+}
+.guia-faixa:hover { background: var(--acento-suave); border-style: solid; }
+.guia-faixa-icone {
+  flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--acento-suave); font-size: 12px; font-weight: 800;
+}
+.guia-faixa-dica { color: var(--texto-2); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.guia-faixa-dica::before { content: "· "; }
+.guia-faixa-seta { margin-left: auto; color: var(--texto-2); }
+
 .barra-direita { display: flex; align-items: center; gap: var(--e-2); flex: none; }
 .seletor select {
   appearance: none; border: 1px solid var(--linha); background: var(--vidro-forte);
