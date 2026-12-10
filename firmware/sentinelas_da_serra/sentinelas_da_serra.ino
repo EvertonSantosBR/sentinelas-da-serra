@@ -67,7 +67,10 @@
 // ===================== PORTAL DE CONFIGURACAO =====================
 const char* AP_CONFIG_SSID     = "ESP32-Setup";   // mesmo nome do roteiro
 const char* AP_CONFIG_PASSWORD = "12345678";
-const unsigned long PORTAL_TIMEOUT_S = 180;
+// Portal aberto por 8 min e tentativa na rede gravada de 20 s: cabe folgado
+// no watchdog de 10 min (o setup inteiro roda sem alimentar o watchdog).
+const unsigned long PORTAL_TIMEOUT_S  = 480;
+const unsigned long CONEXAO_TIMEOUT_S = 20;
 
 #define RESET_BUTTON_PIN 0   // GPIO0 - botao BOOT do ESP32 DevKit V1
 
@@ -173,6 +176,7 @@ void configurarWatchdog() {
 
 void configurarWiFi() {
   wifiManager.setConfigPortalTimeout(PORTAL_TIMEOUT_S);
+  wifiManager.setConnectTimeout(CONEXAO_TIMEOUT_S);
   wifiManager.setTitle("Sentinelas da Serra");
   Serial.println("Conectando ao Wi-Fi gravado...");
   if (!wifiManager.autoConnect(AP_CONFIG_SSID, AP_CONFIG_PASSWORD)) {
