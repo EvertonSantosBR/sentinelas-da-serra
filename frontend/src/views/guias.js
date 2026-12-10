@@ -28,6 +28,30 @@ export const GUIAS = {
     fonte: 'Fonte: ESP32 com sensor DHT22, uma leitura a cada 5 minutos.',
   },
 
+  estacoes: {
+    titulo: 'Como ler a aba Estações',
+    resumo: 'Todos os ESP32 lado a lado, para comparar a serra em pontos diferentes e ver rápido qual estação precisa de atenção.',
+    itens: [
+      {
+        titulo: 'Ordem dos cartões',
+        texto: 'As estações no ar vêm primeiro e, entre elas, a de maior risco de incêndio fica no topo. As que pararam de mandar leitura aparecem no fim, marcadas como "Fora do ar".',
+      },
+      {
+        titulo: 'O que cada cartão mostra',
+        texto: 'Temperatura, umidade e nível de risco da última leitura válida daquela estação, e há quanto tempo ela deu sinal. O nome vem do final do endereço MAC do ESP32 (por exemplo, Sentinela 454C).',
+      },
+      {
+        titulo: 'Abrir uma estação',
+        texto: 'O botão "Abrir painel desta estação" leva para a visão geral dela. Todas as outras abas (mapa de calor, energia, diário e arquivo) passam a mostrar a estação escolhida. A escolha fica no endereço da página, então dá para compartilhar o link.',
+      },
+      {
+        titulo: 'Adicionar uma estação',
+        texto: 'Grave o mesmo firmware em outro ESP32 e configure o Wi-Fi pelo portal ESP32-Setup. Não precisa cadastrar nada: a estação aparece aqui sozinha na primeira leitura.',
+      },
+    ],
+    fonte: 'Fonte: lista de estações da API, atualizada junto com o resumo.',
+  },
+
   mapa: {
     titulo: 'Como ler o mapa de calor',
     resumo: 'Cada linha é um dia e cada quadrado é uma hora. Serve para enxergar padrões: em que horários e em que dias o risco costuma subir.',

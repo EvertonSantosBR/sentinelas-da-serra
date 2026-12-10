@@ -14,6 +14,7 @@ import { DeviceHeatmapView } from './views/DeviceHeatmapView.jsx';
 import { EnergyView } from './views/EnergyView.jsx';
 import { EventLogView } from './views/parts/EventLogView.jsx';
 import { DailyArchiveView } from './views/DailyArchiveView.jsx';
+import { StationsView } from './views/StationsView.jsx';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/painel.css';
@@ -39,6 +40,8 @@ function Painel() {
       slots={{
         status: resumo.modelo?.status,
         eventos: resumo.modelo?.eventos?.length || 0,
+        estacoes: <StationsView modelo={painel.todas} onAbrir={painel.selecionar} />,
+        totalEstacoes: painel.todas.total,
         kpis: <KpiTilesView {...cartoesResumo} />,
         tendencia: <TrendChartView {...tendencia} />,
         risco: <RiskCardView {...cartoesResumo} />,

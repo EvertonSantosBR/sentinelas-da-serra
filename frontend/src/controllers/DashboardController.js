@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { listarDispositivos, buscarResumo } from '../services/telemetryService.js';
 import { criarModeloResumo } from '../models/SummaryModel.js';
+import { criarModeloEstacoes } from '../models/StationsModel.js';
 import { ATUALIZAR_RESUMO_MS } from '../config.js';
 import { useRecursoRemoto, useAgora, mensagemDeErro } from './useRecursoRemoto.js';
 
@@ -24,6 +25,7 @@ export function useDashboardController() {
     ATUALIZAR_RESUMO_MS,
   );
 
+  const todas = useMemo(() => criarModeloEstacoes(lista, deviceId, agora), [lista, deviceId, agora]);
   const modelo = useMemo(() => (resumo.dados ? criarModeloResumo(resumo.dados, agora) : null), [resumo.dados, agora]);
 
   const selecionar = useCallback(id => {
@@ -44,6 +46,7 @@ export function useDashboardController() {
     estacoes: lista.map(d => ({ deviceId: d.deviceId, nome: d.nome, online: d.online })),
     deviceId,
     selecionar,
+    todas,
     resumo: {
       status: resumo.status,
       modelo,

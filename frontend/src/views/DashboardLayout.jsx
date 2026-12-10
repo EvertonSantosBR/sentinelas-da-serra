@@ -16,6 +16,7 @@ import { saudacao, dataLonga } from '../models/formato.js';
 
 export const ABAS = [
   { id: 'visao-geral', rotulo: 'Visão geral', curto: 'Geral', icone: 'painel' },
+  { id: 'estacoes', rotulo: 'Estações', curto: 'Estações', icone: 'pino' },
   { id: 'mapa', rotulo: 'Mapa de calor', curto: 'Mapa', icone: 'grade' },
   { id: 'energia', rotulo: 'Energia', curto: 'Energia', icone: 'raio' },
   { id: 'diario', rotulo: 'Diário', curto: 'Diário', icone: 'relogio' },
@@ -67,6 +68,9 @@ export function DashboardLayout({ painel, nomeEstacao, slots }) {
                   <Icone nome={a.icone} tamanho={16} />
                   <span className="nav-longo">{a.rotulo}</span>
                   <span className="nav-curto" aria-hidden="true">{a.curto}</span>
+                  {a.id === 'estacoes' && slots.totalEstacoes > 1 && (
+                    <span className="nav-contador neutro" title={`${slots.totalEstacoes} estações`}>{slots.totalEstacoes}</span>
+                  )}
                   {a.id === 'diario' && slots.eventos > 0 && (
                     <span className="nav-contador" title={`${slots.eventos} eventos recentes`}>{slots.eventos}</span>
                   )}
@@ -133,6 +137,7 @@ export function DashboardLayout({ painel, nomeEstacao, slots }) {
                 </aside>
               </div>
             )}
+            {aba === 'estacoes' && slots.estacoes}
             {aba === 'mapa' && slots.mapa}
             {aba === 'energia' && slots.energia}
             {aba === 'diario' && slots.diario}

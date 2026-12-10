@@ -77,10 +77,10 @@ backend/
   test/                            node:test, sem rede (model falso)
 frontend/
   src/services/                    cliente HTTP e endpoints
-  src/models/                      Heatmap, Summary, Archive, Risk, Trend (24 h), Energy (puros, testados)
+  src/models/                      Heatmap, Summary, Stations, Archive, Risk, Trend (24 h), Energy (puros, testados)
   src/controllers/                 hooks: Dashboard, HeatmapView, Archive, Trend, Energy
-  src/views/                       DashboardLayout (abas), SummaryCards, TrendChartView, DeviceHeatmapView,
-                                   EnergyView, DailyArchiveView, guias.js + parts/ (ícones, medidor, guia)
+  src/views/                       DashboardLayout (abas), SummaryCards, StationsView, TrendChartView,
+                                   DeviceHeatmapView, EnergyView, DailyArchiveView, guias.js + parts/ (ícones, medidor, guia)
   src/styles/tokens.css            tokens de design (cores, tipografia, raios, sombras; claro e escuro)
   src/styles/base.css · painel.css componentes reutilizáveis e layout responsivo
   src/main.jsx                     liga controllers às views
@@ -112,13 +112,18 @@ render.yaml                        blueprint do Render (API)
 
 ### Painel
 
-- **Abas:** Visão geral, Mapa de calor, Energia, Diário e Arquivo. A aba fica no endereço
+- **Abas:** Visão geral, Estações, Mapa de calor, Energia, Diário e Arquivo. A aba fica no endereço
   (`#mapa`, `#energia`...), então dá para mandar o link de uma aba; o voltar do navegador
   troca de aba e as setas do teclado andam entre elas.
 - **Explicação em cada aba** (`views/guias.js`): o que a aba mostra e como ler cada parte.
   Começa escondida (faixa "Como ler esta aba"); quem abre ou fecha, fica salvo no navegador.
 - **Visão geral:** indicadores, gráfico das últimas 24 h (uma barra por hora, cor = nível de
   risco) e, ao lado, o medidor de risco e o status da estação.
+- **Várias estações:** cada ESP32 se identifica pelo MAC e se cadastra sozinho na primeira
+  leitura (nome "Sentinela" + final do MAC), com a mesma chave de dispositivo. A aba
+  **Estações** mostra todas lado a lado (no ar primeiro, maior risco no topo); "Abrir painel
+  desta estação" troca a estação de todas as abas e fica no endereço (`?estacao=MAC`).
+  Para adicionar uma: grave o mesmo firmware e configure o Wi-Fi pelo portal ESP32-Setup.
 - **Responsivo:** 1 coluna no celular (< 720 px), 2 no tablet, coluna lateral no desktop
   (≥ 1100 px). Tema claro e escuro pelos tokens, seguindo o sistema.
 - **Energia e custo:** hoje é uma **estimativa**: corrente média de cada componente

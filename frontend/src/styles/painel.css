@@ -36,6 +36,39 @@
   border-radius: var(--raio-pilula); background: var(--acento); color: #fff; font-size: 10.5px; font-weight: 800;
 }
 
+/* ---------------------------------------------------------- estacoes (todas) */
+.nav-contador.neutro { background: var(--acento-suave); color: var(--acento-texto); }
+.kpi-estacoes { background: var(--acento-suave); color: var(--acento-texto); }
+.estacoes-grade {
+  list-style: none; margin: var(--e-5) 0 0; padding: 0;
+  display: grid; gap: var(--e-4); grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+.estacao-card {
+  height: 100%; display: flex; flex-direction: column; gap: var(--e-3);
+  padding: var(--e-4); border-radius: var(--raio-sm); border: 1px solid var(--linha); background: var(--vidro-forte);
+}
+.estacao-card.atual { border-color: var(--acento); box-shadow: 0 0 0 3px var(--acento-suave); }
+.estacao-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--e-3); }
+.estacao-topo h3 { font-size: var(--t-md, 1rem); font-weight: 700; }
+.estacao-mac { color: var(--texto-3); font-size: var(--t-xs); font-variant-numeric: tabular-nums; margin-top: 2px; }
+.estacao-topo .pilula-status { padding: 6px 11px; }
+.estacao-medidas { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--e-3); }
+.estacao-medidas dt { color: var(--texto-2); font-size: var(--t-xs); }
+.estacao-medidas dd { margin: 2px 0 0; font-size: 1.6rem; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.estacao-medidas dd span { font-size: var(--t-sm); font-weight: 600; color: var(--texto-2); margin-left: 2px; }
+.estacao-risco {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: var(--t-sm);
+  padding: 8px 12px; border-radius: var(--raio-sm);
+  background: color-mix(in srgb, var(--cor-nivel) 14%, transparent);
+  border-left: 3px solid var(--cor-nivel);
+}
+.estacao-risco.vazio { --cor-nivel: var(--texto-3); color: var(--texto-2); }
+.estacao-risco-icone { color: var(--cor-nivel); font-size: 1rem; line-height: 1; }
+.estacao-indice { margin-left: auto; color: var(--texto-2); font-size: var(--t-xs); font-variant-numeric: tabular-nums; }
+.estacao-rodape { color: var(--texto-2); font-size: var(--t-xs); margin-top: auto; }
+.estacao-card .botao { align-self: flex-start; text-decoration: none; }
+.estacao-atual { align-self: flex-start; font-size: var(--t-xs); font-weight: 700; color: var(--acento-texto); padding: 9px 0; }
+
 /* ---------------------------------------------------------- abas e guia */
 .aba-painel { display: grid; gap: var(--vao); animation: entrar .35s ease-out both; }
 .aba-painel > * { min-width: 0; }
@@ -405,8 +438,10 @@
   .marca-nome small { display: none; }
   .barra-direita { margin-left: auto; }
   .nav { order: 3; width: 100%; margin: 0; justify-content: space-between; }
-  .nav-abas { justify-content: space-between; }
-  .nav a { padding: 8px 9px; flex: 1 0 auto; justify-content: center; font-size: 12.5px; }
+  /* 6 abas: cabem em 360 px; abaixo disso a fileira rola de lado */
+  .nav-abas { justify-content: space-between; gap: 0; overflow-x: auto; scrollbar-width: none; }
+  .nav-abas::-webkit-scrollbar { display: none; }
+  .nav a { padding: 8px 4px; flex: 1 0 auto; justify-content: center; font-size: 11.5px; gap: 3px; }
   .guia-topo { grid-template-columns: auto 1fr; }
   .guia-alternar { grid-column: 1 / -1; justify-self: start; padding-top: 0; }
   .guia-icone { width: 36px; height: 36px; border-radius: 12px; }
