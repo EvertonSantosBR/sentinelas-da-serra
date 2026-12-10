@@ -2,7 +2,7 @@
 // GET /api/devices/:deviceId/summary -> numeros do painel de resumo
 // GET /api/devices/:deviceId/days    -> dias fechados (nivel predominante + PDF/Excel)
 import { HttpError } from '../middleware/errors.js';
-import { pontoOrvalho, sensacaoTermica, tendenciaPorHora } from '../models/ClimateMetrics.js';
+import { sensacaoTermica, tendenciaPorHora } from '../models/ClimateMetrics.js';
 import { indiceAngstrom, nivelDoIndice } from '../models/RiskScale.js';
 import { LEITURAS_POR_HORA } from '../config/database.js';
 import { lerDeviceId } from './validacao.js';
@@ -43,7 +43,6 @@ export function criarDeviceController(model, relogio = () => new Date()) {
         },
         atual: ult && {
           ...ult,
-          pontoOrvalho: pontoOrvalho(ult.temperatura, ult.umidade),
           sensacaoTermica: sensacaoTermica(ult.temperatura, ult.umidade),
           tendencia: {
             temperatura: tendenciaPorHora(serie, 'temperatura'),

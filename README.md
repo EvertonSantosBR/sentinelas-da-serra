@@ -66,7 +66,7 @@ backend/
   src/models/DeviceTelemetryModel.js  todas as consultas ao banco
   src/models/HeatmapGrid.js        monta a grade dia × hora (função pura, testada)
   src/models/RiskScale.js          níveis de risco (mesmos limites do SQL)
-  src/models/ClimateMetrics.js     ponto de orvalho, sensação térmica, tendência
+  src/models/ClimateMetrics.js     sensação térmica, tendência
   src/controllers/                 Heatmap, Telemetry, Device + validação de entrada
   src/models/DailyArchiveModel.js  fechamento diário (consolidar, horas, leituras, arquivar)
   src/reports/                     relatorioDiario (dados), pdfDiario (pdfkit), excelDiario (exceljs)

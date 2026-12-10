@@ -10,7 +10,7 @@ export const GUIAS = {
     itens: [
       {
         titulo: 'Indicadores',
-        texto: 'Temperatura e umidade da última leitura. O selo mostra quanto mudaram na última hora. O ponto de orvalho é a temperatura em que o ar ficaria saturado: quanto mais longe da temperatura do ar, mais seco ele está. A sensação térmica soma o efeito do calor e da umidade.',
+        texto: 'Temperatura e umidade da última leitura. O selo mostra quanto mudaram na última hora. A sensação térmica é o calor que o corpo sente, somando o efeito da temperatura e da umidade (aparece a partir de 27 °C).',
       },
       {
         titulo: 'Risco de incêndio',

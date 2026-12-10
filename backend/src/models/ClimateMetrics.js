@@ -1,13 +1,5 @@
 // Grandezas derivadas de temperatura (C) e umidade relativa (%).
 
-// Ponto de orvalho (formula de Magnus)
-export function pontoOrvalho(t, u) {
-  if (t == null || !u) return null;
-  const a = 17.62, b = 243.12;
-  const g = Math.log(u / 100) + (a * t) / (b + t);
-  return arred((b * g) / (a - g), 1);
-}
-
 // Sensacao termica pelo indice de calor de Rothfusz (abaixo de 27 C devolve t)
 export function sensacaoTermica(t, u) {
   if (t == null || u == null) return null;

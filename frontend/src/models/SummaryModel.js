@@ -88,10 +88,6 @@ export function criarModeloResumo(resumo, agora = new Date()) {
       detalhe: tendenciaTexto(atual.tendencia?.umidade, '%'),
       faixa24h: d24.umidade && `mínima 24 h: ${num(d24.umidade.min, 0)} % ${quando(d24.umidade.minEm, d24.umidade.minPorHora)}`,
     },
-    atual.pontoOrvalho != null && {
-      id: 'orvalho', rotulo: 'Ponto de orvalho', icone: 'orvalho', valor: num(atual.pontoOrvalho), unidade: '°C',
-      detalhe: atual.temperatura - atual.pontoOrvalho > 15 ? 'ar muito seco: vegetação perde água' : `${num(atual.temperatura - atual.pontoOrvalho)} °C abaixo do ar`,
-    },
     atual.sensacaoTermica != null && atual.sensacaoTermica !== atual.temperatura && {
       id: 'sensacao', rotulo: 'Sensação térmica', icone: 'chama', valor: num(atual.sensacaoTermica), unidade: '°C',
       detalhe: 'índice de calor (calor + umidade)',
