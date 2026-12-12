@@ -32,15 +32,20 @@
   BOTAO BOOT (GPIO0): segure 3 s para apagar a rede Wi-Fi gravada.
   WATCHDOG (TWDT): reinicia o chip se o loop() ficar 10 min sem responder.
 
-  Bibliotecas: WiFiManager (tzapu), DHT sensor library (Adafruit),
-               Adafruit Unified Sensor. WiFi/HTTPClient/Preferences vem no core.
+  LEITURA DO DHT22: feita pelo proprio firmware (sem a biblioteca da Adafruit).
+    Cada espera tem limite de tempo em microssegundos, entao um sensor com
+    defeito ou mal ligado vira so uma falha (999) em poucos milissegundos.
+    A biblioteca esperava com as interrupcoes desligadas por tempo demais, e um
+    sensor defeituoso fazia o chip reiniciar sem parar (Interrupt WDT).
+
+  Bibliotecas: WiFiManager (tzapu). WiFi/HTTPClient/Preferences vem no core.
 */
 
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <WiFiManager.h>
 #include <HTTPClient.h>
-#include <DHT.h>
+#include <driver/gpio.h>
 #include <esp_task_wdt.h>
 #include <esp_system.h>
 #include <Preferences.h>
@@ -76,8 +81,11 @@ const unsigned long CONEXAO_TIMEOUT_S = 20;
 
 // ===================== SENSOR DHT22 =====================
 #define DHTPIN   4
-#define DHTTYPE  DHT22
-DHT dht(DHTPIN, DHTTYPE);
+const uint32_t      DHT_ESPERA_MAX_US    = 120;   // nenhum pulso valido do DHT22 passa de ~85 us
+const unsigned long DHT_INTERVALO_MIN_MS = 2200;  // o DHT22 precisa de 2 s entre leituras
+unsigned long ultimaLeituraDHT = 0;
+bool dhtJaLido = false;
+portMUX_TYPE dhtMux = portMUX_INITIALIZER_UNLOCKED;
 
 // ===================== TEMPOS =====================
 const unsigned long INTERVALO_ENVIO_MS     = 300000;  // 5 min entre leituras
@@ -363,11 +371,67 @@ void enviarSinalPrimeiraAtivacaoNesteAP() {
   }
 }
 
-void processarLeituraEEmitir() {
-  float umidade     = dht.readHumidity();
-  float temperatura = dht.readTemperature();
+// Espera o pino DATA sair do nivel indicado.
+// Devolve quanto tempo ficou nele (us) ou -1 se passar do limite.
+static int32_t esperarSairDoNivel(int nivel, uint32_t limiteUs) {
+  uint32_t inicio = micros();
+  while (gpio_get_level((gpio_num_t)DHTPIN) == nivel) {
+    if (micros() - inicio > limiteUs) return -1;
+  }
+  return (int32_t)(micros() - inicio);
+}
 
-  if (isnan(umidade) || isnan(temperatura)) {
+// Le o DHT22. Pior caso: ~10 ms com interrupcoes desligadas (o limite do chip e 300 ms).
+bool lerDHT22(float &temperatura, float &umidade) {
+  if (dhtJaLido) {
+    unsigned long passou = millis() - ultimaLeituraDHT;
+    if (passou < DHT_INTERVALO_MIN_MS) delay(DHT_INTERVALO_MIN_MS - passou);
+  }
+  dhtJaLido = true;
+
+  // Sinal de inicio: linha em nivel baixo por 1,1 ms, depois solta.
+  pinMode(DHTPIN, OUTPUT);
+  digitalWrite(DHTPIN, LOW);
+  delayMicroseconds(1100);
+  pinMode(DHTPIN, INPUT_PULLUP);
+
+  uint8_t dados[5] = {0, 0, 0, 0, 0};
+  bool respondeu = true;
+  portENTER_CRITICAL(&dhtMux);
+  // Resposta do sensor: puxa para baixo (~80 us) e depois para cima (~80 us).
+  if (esperarSairDoNivel(HIGH, DHT_ESPERA_MAX_US) < 0 ||
+      esperarSairDoNivel(LOW,  DHT_ESPERA_MAX_US) < 0 ||
+      esperarSairDoNivel(HIGH, DHT_ESPERA_MAX_US) < 0) {
+    respondeu = false;
+  }
+  // 40 bits: ~50 us em baixo + ~27 us (bit 0) ou ~70 us (bit 1) em alto.
+  for (int i = 0; respondeu && i < 40; i++) {
+    if (esperarSairDoNivel(LOW, DHT_ESPERA_MAX_US) < 0) { respondeu = false; break; }
+    int32_t alto = esperarSairDoNivel(HIGH, DHT_ESPERA_MAX_US);
+    if (alto < 0) { respondeu = false; break; }
+    dados[i / 8] <<= 1;
+    if (alto > 45) dados[i / 8] |= 1;
+  }
+  portEXIT_CRITICAL(&dhtMux);
+  ultimaLeituraDHT = millis();
+
+  if (!respondeu) return false;
+  if (((dados[0] + dados[1] + dados[2] + dados[3]) & 0xFF) != dados[4]) return false;
+
+  float u = ((dados[0] << 8) | dados[1]) * 0.1f;
+  float t = (((dados[2] & 0x7F) << 8) | dados[3]) * 0.1f;
+  if (dados[2] & 0x80) t = -t;
+  if (u <= 0.0f || u > 100.0f || t < -40.0f || t > 80.0f) return false;
+
+  temperatura = t;
+  umidade = u;
+  return true;
+}
+
+void processarLeituraEEmitir() {
+  float temperatura = 0, umidade = 0;
+
+  if (!lerDHT22(temperatura, umidade)) {
     falhasConsecutivasDHT++;
     Serial.printf("Falha no DHT22 (GPIO%d): %d de %d\n", DHTPIN, falhasConsecutivasDHT, LIMITE_FALHAS_DHT);
     if (falhasConsecutivasDHT >= LIMITE_FALHAS_DHT) {
@@ -396,10 +460,10 @@ void setup() {
   pinMode(RESET_BUTTON_PIN, INPUT_PULLUP);
   configurarWatchdog();
 
-  dht.begin();
+  pinMode(DHTPIN, INPUT_PULLUP);
   delay(2000);
-  float testeTemp = dht.readTemperature();
-  if (isnan(testeTemp)) {
+  float testeTemp = 0, testeUmid = 0;
+  if (!lerDHT22(testeTemp, testeUmid)) {
     Serial.println("AVISO: primeira leitura do DHT22 falhou. Verifique a fiacao e o resistor de 4,7 kOhm.");
   } else {
     Serial.printf("DHT22 respondeu: %.1f C\n", testeTemp);

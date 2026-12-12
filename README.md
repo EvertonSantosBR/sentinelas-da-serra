@@ -164,7 +164,7 @@ where device_id = 'B8:BB:11:5A:45:4C';
 ## Firmware (ESP32 DevKit V1)
 
 1. Arduino IDE 2 + pacote **esp32 by Espressif 3.x**, placa **ESP32 Dev Module**.
-2. Bibliotecas: *WiFiManager* (tzapu), *DHT sensor library* e *Adafruit Unified Sensor*.
+2. Biblioteca: *WiFiManager* (tzapu). O DHT22 é lido pelo próprio firmware, com limite de tempo em cada espera (um sensor com defeito vira aviso 999, sem travar a placa).
 3. Copie `secrets.example.h` para `secrets.h` e preencha (o `secrets.h` não vai para o GitHub).
 4. DHT22: VCC→3V3, DATA→GPIO4, GND→GND, resistor de 4,7 kΩ entre DATA e VCC.
 5. Grave, conecte o celular na rede **ESP32-Setup** (senha `12345678`) e escolha o Wi-Fi 2,4 GHz.
